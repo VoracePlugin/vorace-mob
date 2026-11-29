@@ -302,7 +302,10 @@ final class Combats {
     }
 
     private static void poser(ItemDisplay d, float x, float y, float z, float largeur, float hauteur, boolean premier) {
-        d.setInterpolationDelay(0);
+        // Le jeu ne relance le fondu d'un affichage que quand son « départ du fondu » change. Remis à 0 à chaque fois, il
+        // n'était envoyé qu'une fois : les fondus suivants repartaient d'un vieux point et la barre sautait un instant en
+        // arrière en raccourcissant (retour d'Antoine, 29 nov.). On alterne 0 et -1 : il est renvoyé à chaque changement.
+        d.setInterpolationDelay(d.getInterpolationDelay() == 0 ? -1 : 0);
         d.setInterpolationDuration(premier ? 0 : 3);
         d.setTransformation(new Transformation(new Vector3f(x, y, z), new Quaternionf(), new Vector3f(largeur, hauteur, 0.02f), new Quaternionf()));
     }

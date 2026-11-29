@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 1.14.1 (barre de vie qui ne saute plus)
+
+- **Barre de vie des mobs** : en rétrécissant, elle ne revenait plus d'un coup à sa place de départ avant de glisser. Le
+  délai d'interpolation du display n'est renvoyé au client que s'il change : il alterne maintenant 0 et -1 à chaque pose,
+  pour que chaque nouvelle taille parte bien de la précédente.
+
 ## 1.14.0 (sons des mobs, API pour la musique)
 
 - **Sons des mobs** (`sons:` d'un mob) : apparition, sortie d'une paroi, relève à un tas d'os, vague cachée qui sort
