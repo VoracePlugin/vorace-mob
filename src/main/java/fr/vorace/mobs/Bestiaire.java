@@ -993,7 +993,8 @@ final class Bestiaire implements Listener {
         if (t % 5 == 0) {
             mobs.combats().soigner(s, s.vieMax * ma.soin() / 4);
             mob.getWorld().spawnParticle(Particle.BLOCK, ou.clone().add(0, 0.3, 0), 4, 0.2, 0.1, 0.2, 0, Material.BONE_BLOCK.createBlockData());
-            if (t % 20 == 0) mob.getWorld().playSound(ou, Sound.ENTITY_GENERIC_EAT, 0.8f, 0.7f);
+            if (mobs.sons().a(s, "bestiaire.mange")) { if (t % 80 == 0) mobs.sons().momentA(s, "bestiaire.mange", ou); }   // son de 4 s
+            else if (t % 20 == 0) mob.getWorld().playSound(ou, Sound.ENTITY_GENERIC_EAT, 0.8f, 0.7f);
         }
         if (s.vie >= s.vieMax) arreterRepas(s, e);
     }

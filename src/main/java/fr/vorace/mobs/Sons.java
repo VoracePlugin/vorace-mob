@@ -43,7 +43,7 @@ import java.util.UUID;
  *   actions: {manger: babel:monstre.goule_mange_un_corps}       # début d'une action
  *   bestiaire: {sceau: babel:..., contre-paroi: babel:...}      # comportements du bestiaire (à la place du son du jeu) :
  *     # parade, partie-coupee, appel, contre-paroi, sceau, glane, troc, offrande, se-rend, sort-de-l-eau, lanterne-posee,
- *     # satellite-touche, tete-eclate, lanterne-felee, recomposition, piece-cassee, vu, repousse
+ *     # satellite-touche, tete-eclate, lanterne-felee, recomposition, piece-cassee, vu, repousse, mange (toutes les 4 s)
  *   garde: babel:...  garde-brisee: babel:...          # coup gardé de face, garde brisée
  *   arrive: babel:...  eclair: babel:...               # crâne arrivé au tas d'os, éclair à la mort (phalènes)
  *   evenements:                                       # événements du bestiaire (clés avec des points : en liste)
@@ -204,6 +204,12 @@ public final class Sons implements Listener {
         if (l == null) return false;
         jouer(l, s.e.getLocation().add(0, 1, 0));
         return true;
+    }
+
+    /** Vrai si le mob a un son pour ce moment. */
+    boolean a(Mobs.Suivi s, String moment) {
+        SonsMob m = s == null ? null : de(s.d.id());
+        return m != null && m.de(moment) != null;
     }
 
     /** Comme {@link #moment}, joué à cet endroit (le son d'un comportement du bestiaire, à la place du son du jeu). */

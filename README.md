@@ -115,7 +115,7 @@ mouton:
   gardé (`garde`, `garde-brisee`) et à la place des sons du jeu des comportements du bestiaire (`bestiaire:` : `parade`,
   `partie-coupee`, `appel`, `contre-paroi`, `sceau`, `glane`, `troc`, `offrande`, `se-rend`, `sort-de-l-eau`,
   `lanterne-posee`, `satellite-touche`, `tete-eclate`, `lanterne-felee`, `recomposition`, `piece-cassee`, `vu`,
-  `repousse` ; `arrive` et `eclair` à la racine) :
+  `repousse`, `mange` toutes les 4 s ; `arrive` et `eclair` à la racine) :
   ```yaml
   sons:
     mort: babel:monstre.squelette_effondrement_mort
