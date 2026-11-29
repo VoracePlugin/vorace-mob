@@ -489,7 +489,7 @@ final class Bestiaire implements Listener {
         // immunité aux tirs pendant une attaque (Danse-parade)
         if (enCours != null && "distance".equals(nature) && enCours.sp().immuniteProjectiles() > 0 && t - s.ia.t0 <= enCours.sp().immuniteProjectiles()) {
             s.e.getWorld().spawnParticle(Particle.CRIT, s.e.getLocation().add(0, 1, 0), 12, 0.4, 0.5, 0.4, 0.3);
-            s.e.getWorld().playSound(s.e.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.4f);
+            if (!mobs.sons().momentA(s, "bestiaire.parade", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.4f);
             return 0;
         }
         if (sp == Speciaux.Mob.AUCUN) return montant;
@@ -625,7 +625,7 @@ final class Bestiaire implements Listener {
             if (effet.equals("coupe-aura") && s.ia != null) s.ia.purifieJusqua = Long.MAX_VALUE;
         }
         if (pa.condition() != null) mobs.ia().noter(s, pa.condition(), 1);
-        l.getWorld().playSound(l, Sound.BLOCK_CHAIN_BREAK, 1f, 0.8f);
+        if (!mobs.sons().momentA(s, "bestiaire.partie-coupee", l)) l.getWorld().playSound(l, Sound.BLOCK_CHAIN_BREAK, 1f, 0.8f);
         l.getWorld().spawnParticle(Particle.BLOCK, l, 20, 0.3, 0.3, 0.3, 0, Material.BONE_BLOCK.createBlockData());
         evenement(source, s, pa.evenement());
     }
@@ -825,7 +825,7 @@ final class Bestiaire implements Listener {
             e.appelFait = true;
             s.ia.conditions.remove("avant_appel");
             Location l = mob.getLocation();
-            l.getWorld().playSound(l, Sound.ENTITY_GHAST_SCREAM, 1.2f, 1.4f);
+            if (!mobs.sons().momentA(s, "bestiaire.appel", l)) l.getWorld().playSound(l, Sound.ENTITY_GHAST_SCREAM, 1.2f, 1.4f);
             l.getWorld().spawnParticle(Particle.SONIC_BOOM, l.clone().add(0, 1, 0), 1);
             for (Mobs.Suivi o : mobs.suivis()) {
                 if (o == s || !o.d.combattant() || o.ia == null || o.ia.engage || o.vie <= 0 || !o.e.getWorld().equals(l.getWorld())) continue;
@@ -860,7 +860,7 @@ final class Bestiaire implements Listener {
                 if (!s.e.isValid() || s.vie <= 0) return;
                 mobs.ia().entraver(s, etourdi * 50L, false, false);
                 Location ou = s.e.getLocation();
-                ou.getWorld().playSound(ou, Sound.BLOCK_ANVIL_LAND, 1f, 0.6f);
+                if (!mobs.sons().momentA(s, "bestiaire.contre-paroi", ou)) ou.getWorld().playSound(ou, Sound.BLOCK_ANVIL_LAND, 1f, 0.6f);
                 ou.getWorld().spawnParticle(Particle.BLOCK, ou.clone().add(dir.clone().multiply(1.2)).add(0, 1, 0), 40, 0.5, 0.6, 0.5, 0,
                     ou.clone().add(dir.clone().multiply(1.5)).add(0, 1, 0).getBlock().getBlockData());
                 jouer(s, "etourdi", false);
@@ -928,7 +928,7 @@ final class Bestiaire implements Listener {
                 e.figeJusqua = t + sc.fige();
                 mobs.ia().entraver(s, sc.fige() * 50L, false, false);
                 if (s.ia != null) { s.ia.menace.clear(); s.ia.cible = null; }
-                ml.getWorld().playSound(ml, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.8f);
+                if (!mobs.sons().momentA(s, "bestiaire.sceau", ml)) ml.getWorld().playSound(ml, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.8f);
                 p.sendActionBar(Messages.mini("<green>Sceau recollé : il est figé."));
                 mobs.ia().noter(s, "sceau_recolle", 1);
                 evenement(p, s, sc.evenement());
@@ -1146,7 +1146,7 @@ final class Bestiaire implements Listener {
         if (x.affichage != null) x.affichage.remove();
         if (x.prise != null) x.prise.remove();
         e.sacs.add(x);
-        mob.getWorld().playSound(mob.getLocation(), Sound.ITEM_BUNDLE_INSERT, 1f, 0.7f);
+        if (!mobs.sons().momentA(s, "bestiaire.glane", mob.getLocation())) mob.getWorld().playSound(mob.getLocation(), Sound.ITEM_BUNDLE_INSERT, 1f, 0.7f);
         jouer(s, "ramasser", false);
         Player p = Bukkit.getPlayer(x.proprietaire);
         if (p != null) p.sendMessage(Messages.mini("<gray>Le Glaneur a ramassé ton sac. Le tuer te le rend ; il accepte aussi un troc."));
@@ -1244,7 +1244,7 @@ final class Bestiaire implements Listener {
             p.getInventory().setItemInMainHand(null);
             e.sacs.remove(sien);
             donner(p, sien.objets);
-            s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 1f, 0.6f);
+            if (!mobs.sons().momentA(s, "bestiaire.troc", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 1f, 0.6f);
             p.sendMessage(Messages.mini("<gold>Le Glaneur prend ton objet et te rend ton sac."));
             evenement(p, s, sp.sac().evenement());
             return;
@@ -1305,7 +1305,7 @@ final class Bestiaire implements Listener {
             ItemStack o = mobs.butin().objet(of.objet(), 1);
             if (o != null) donner(p, List.of(o));
         }
-        s.e.getWorld().playSound(s.e.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1f);
+        if (!mobs.sons().momentA(s, "bestiaire.offrande", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1f);
         p.sendMessage(Messages.mini("<gold>La Lame-orpheline t'a choisi."));
         evenement(p, s, of.evenement());
         mobs.marquerSansButin(s);
@@ -1320,7 +1320,7 @@ final class Bestiaire implements Listener {
         mobs.combats().fixerVie(s, Math.max(1, Math.max(vie, s.vieMax * 0.2)));
         e.proposes.clear();
         e.refus = 0;
-        s.e.getWorld().playSound(s.e.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.6f, 1.6f);
+        if (!mobs.sons().momentA(s, "bestiaire.se-rend", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.6f, 1.6f);
         jouer(s, "se_rendre", false);
         if (source != null) source.sendMessage(Messages.mini("<gold>La Lame-orpheline se rend et te tend de nouveau sa poignée."));
         evenement(source, s, sp.invincible().evenement());
@@ -1386,7 +1386,7 @@ final class Bestiaire implements Listener {
             s.e.teleport(sol != null ? sol : e.ballotOu);
         }
         jouer(s, "apparition", false);
-        s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_DROWNED_AMBIENT_WATER, 1.2f, 0.6f);
+        if (!mobs.sons().momentA(s, "bestiaire.sort-de-l-eau", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_DROWNED_AMBIENT_WATER, 1.2f, 0.6f);
         s.e.getWorld().spawnParticle(Particle.SPLASH, s.e.getLocation().add(0, 1, 0), 40, 0.6, 0.8, 0.6, 0.2);
     }
 
@@ -1455,7 +1455,7 @@ final class Bestiaire implements Listener {
         Location ou = s.e.getLocation().add(s.e.getLocation().getDirection().setY(0).normalize().multiply(1.2)).add(0, 0.5, 0);
         Material m = Material.matchMaterial(lp.objet() == null ? "lantern" : lp.objet());
         e.lanterne = satellite(s, "lanterne", ou, m == null || !m.isItem() ? Material.SOUL_LANTERN : m, 1.1f, Math.max(1, s.vieMax * lp.vie()));
-        ou.getWorld().playSound(ou, Sound.BLOCK_LANTERN_PLACE, 1.2f, 0.6f);
+        if (!mobs.sons().momentA(s, "bestiaire.lanterne-posee", ou)) ou.getWorld().playSound(ou, Sound.BLOCK_LANTERN_PLACE, 1.2f, 0.6f);
     }
 
     /** Un joueur frappe une partie détachée (tête-lanterne, lanterne) : elle prend son coup moyen sur ce boss. */
@@ -1481,7 +1481,7 @@ final class Bestiaire implements Listener {
         sa.vie -= coup;
         Location ou = sa.affichage.getLocation();
         ou.getWorld().spawnParticle(Particle.SOUL, ou, 6, 0.2, 0.2, 0.2, 0.02);
-        ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_HIT, 1f, 1.2f);
+        if (!mobs.sons().momentA(s, "bestiaire.satellite-touche", ou)) ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_HIT, 1f, 1.2f);
         mobs.ia().ajouterMenace(s, p, coup);
         p.sendActionBar(Messages.mini("<green>" + (sa.quoi.equals("tete") ? "Tête-lanterne" : "Lanterne") + " : "
             + Math.max(0, Math.round(sa.vie)) + " / " + Math.round(sa.vieMax)));
@@ -1492,13 +1492,13 @@ final class Bestiaire implements Listener {
             e.tete = null;
             e.aveugleJusqua = t + tl.aveugle();
             e.reformeA = t + tl.aveugle() + tl.reforme();
-            ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.7f);
+            if (!mobs.sons().momentA(s, "bestiaire.tete-eclate", ou)) ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.7f);
             mobs.ia().annoncer(s, "<green>La tête-lanterne éclate : le Passeur frappe à l'aveugle !");
             mobs.ia().noter(s, "tete_detruite", 1);
         } else {
             // la lanterne se fêle : le Passeur s'effondre
             e.lanterne = null;
-            ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_BREAK, 1.4f, 0.5f);
+            if (!mobs.sons().momentA(s, "bestiaire.lanterne-felee", ou)) ou.getWorld().playSound(ou, Sound.BLOCK_GLASS_BREAK, 1.4f, 0.5f);
             mobs.ia().noter(s, "lanterne_felee", 1);
             achever(s, p);
         }
@@ -1532,7 +1532,7 @@ final class Bestiaire implements Listener {
         e.recomposeJusqua = now() + sp.recomposition().duree();
         mobs.ia().entraver(s, sp.recomposition().duree() * 50L, false, false);
         jouer(s, "se_recomposer", false);
-        s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.2f, 0.5f);
+        if (!mobs.sons().momentA(s, "bestiaire.recomposition", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.2f, 0.5f);
     }
 
     private void casserPiece(Mobs.Suivi s, Etat e, Speciaux.Recomposition rc) {
@@ -1541,7 +1541,7 @@ final class Bestiaire implements Listener {
         if (s.ia != null) s.ia.bonus *= 1 - rc.perteDegats();
         mobs.ia().noter(s, "par_piece_cassee", 1);
         Location l = s.e.getLocation().add(0, 1.2, 0);
-        l.getWorld().playSound(l, Sound.ENTITY_ITEM_BREAK, 1.4f, 0.6f);
+        if (!mobs.sons().momentA(s, "bestiaire.piece-cassee", l)) l.getWorld().playSound(l, Sound.ENTITY_ITEM_BREAK, 1.4f, 0.6f);
         l.getWorld().spawnParticle(Particle.BLOCK, l, 40, 0.5, 0.6, 0.5, 0, Material.IRON_BLOCK.createBlockData());
         mobs.ia().annoncer(s, "<gold>Une pièce de l'armure se brise : elle se relèvera plus faible.");
     }
@@ -1627,7 +1627,7 @@ final class Bestiaire implements Listener {
             e.vus.put(p.getUniqueId(), t + 60 + (vu == null ? 0 : vu.signal()));
             String anim = vu != null && vu.animation() != null ? vu.animation() : s.d.animation("vu");
             if (anim != null) { Modeles.Instance m = modele(s); if (a(m, anim)) m.jouer(anim, false); }
-            s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_GHAST_HURT, 0.9f, 0.5f);
+            if (!mobs.sons().momentA(s, "bestiaire.vu", s.e.getLocation())) s.e.getWorld().playSound(s.e.getLocation(), Sound.ENTITY_GHAST_HURT, 0.9f, 0.5f);
             p.sendActionBar(Messages.mini("<dark_red>Elle t'a vu."));
             evenement(p, s, vu == null ? "vu" : vu.evenement());
             if (vu != null && vu.repousse() > 0) {
@@ -1645,7 +1645,7 @@ final class Bestiaire implements Listener {
         if (dir.lengthSquared() < 1e-4) dir = new Vector(1, 0, 0);
         dir.normalize();
         p.setVelocity(dir.multiply(Math.min(3, vu.repousse() * 0.33)).setY(0.35));
-        p.getWorld().playSound(l, Sound.ENTITY_PHANTOM_FLAP, 1f, 0.6f);
+        if (!mobs.sons().momentA(s, "bestiaire.repousse", l)) p.getWorld().playSound(l, Sound.ENTITY_PHANTOM_FLAP, 1f, 0.6f);
     }
 
     // ================================================================== mort

@@ -650,13 +650,15 @@ public final class TestMobs {
             "  actions: {manger: babel:manger}",
             "  evenements:",
             "    - {cle: e1.sceau_recolle, son: babel:sceau}",
+            "  garde: babel:garde",
+            "  bestiaire: {contre-paroi: babel:choc}",
             "  apparition: \"Pas Valide!\""))).getConfigurationSection("sons"), pbs);
         verifier(sm != null && sm.de("mort").get(0).cle().equals("babel:monstre.squelette_effondrement_mort") && sm.de("touche").size() == 2
             && sm.pasTous() == 9 && sm.boucles().size() == 2 && sm.boucles().get(1).quand().equals("combat")
             && sm.de("attaque.massue.signal") != null && sm.de("attaque.massue.coup").get(0).volume() == 0.8f
             && sm.de("attaque.massue.coup").get(0).categorie() == org.bukkit.SoundCategory.PLAYERS && sm.de("attaque.estoc.coup") != null
             && sm.de("phase.2").get(0).cle().equals("babel:p2") && sm.de("action.manger") != null && sm.de("evenement.e1.sceau_recolle") != null
-            && sm.de("apparition") == null && pbs.size() == 2, "sons d'un mob : moments, boucles, attaques, phases, actions, événements ; erreurs signalées " + pbs);
+            && sm.de("apparition") == null && sm.de("garde") != null && sm.de("bestiaire.contre-paroi") != null && pbs.size() == 2, "sons d'un mob : moments, boucles, attaques, phases, actions, événements ; erreurs signalées " + pbs);
 
         System.out.println(echecs == 0 ? "TOUS LES TESTS PASSENT" : echecs + " ECHEC(S)");
         System.exit(echecs == 0 ? 0 : 1);

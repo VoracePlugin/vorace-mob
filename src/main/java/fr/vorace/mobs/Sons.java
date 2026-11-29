@@ -41,6 +41,11 @@ import java.util.UUID;
  *     coup_de_massue: {signal: babel:..., coup: babel:..., second-coup: babel:...}
  *   phases: [babel:..., babel:...]                    # changement de phase 1, 2...
  *   actions: {manger: babel:monstre.goule_mange_un_corps}       # début d'une action
+ *   bestiaire: {sceau: babel:..., contre-paroi: babel:...}      # comportements du bestiaire (à la place du son du jeu) :
+ *     # parade, partie-coupee, appel, contre-paroi, sceau, glane, troc, offrande, se-rend, sort-de-l-eau, lanterne-posee,
+ *     # satellite-touche, tete-eclate, lanterne-felee, recomposition, piece-cassee, vu, repousse
+ *   garde: babel:...  garde-brisee: babel:...          # coup gardé de face, garde brisée
+ *   arrive: babel:...  eclair: babel:...               # crâne arrivé au tas d'os, éclair à la mort (phalènes)
  *   evenements:                                       # événements du bestiaire (clés avec des points : en liste)
  *     - {cle: e1.sceau_recolle, son: babel:monstre.sauteur_scelle_sceau_recolle}
  * </pre>
@@ -94,7 +99,7 @@ public final class Sons implements Listener {
 
     static SonsMob lire(String id, ConfigurationSection s, List<String> problemes) {
         Map<String, List<Son>> m = new LinkedHashMap<>();
-        for (String cle : List.of("apparition", "paroi", "releve", "reveil", "touche", "mort")) mettre(m, cle, lireSons(s.get(cle), id + "." + cle, problemes));
+        for (String cle : List.of("apparition", "paroi", "releve", "reveil", "touche", "mort", "garde", "garde-brisee", "arrive", "eclair")) mettre(m, cle, lireSons(s.get(cle), id + "." + cle, problemes));
         int pasTous = 10;
         Object pas = s.get("pas");
         if (pas instanceof ConfigurationSection ps) {
@@ -110,6 +115,8 @@ public final class Sons implements Listener {
         }
         List<?> ph = s.getList("phases");
         if (ph != null) for (int k = 0; k < ph.size(); k++) mettre(m, "phase." + (k + 1), lireSons(ph.get(k), id + ".phases[" + k + "]", problemes));
+        ConfigurationSection be = s.getConfigurationSection("bestiaire");
+        if (be != null) for (String b : be.getKeys(false)) mettre(m, "bestiaire." + b.toLowerCase(Locale.ROOT), lireSons(be.get(b), id + ".bestiaire." + b, problemes));
         ConfigurationSection ac = s.getConfigurationSection("actions");
         if (ac != null) for (String a : ac.getKeys(false)) mettre(m, "action." + a.toLowerCase(Locale.ROOT), lireSons(ac.get(a), id + ".actions." + a, problemes));
         for (Map<?, ?> ev : s.getMapList("evenements")) {
@@ -196,6 +203,16 @@ public final class Sons implements Listener {
         List<Son> l = m.de(moment);
         if (l == null) return false;
         jouer(l, s.e.getLocation().add(0, 1, 0));
+        return true;
+    }
+
+    /** Comme {@link #moment}, joué à cet endroit (le son d'un comportement du bestiaire, à la place du son du jeu). */
+    boolean momentA(Mobs.Suivi s, String moment, Location ou) {
+        if (s == null) return false;
+        SonsMob m = de(s.d.id());
+        List<Son> l = m == null ? null : m.de(moment);
+        if (l == null) return false;
+        jouer(l, ou);
         return true;
     }
 

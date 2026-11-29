@@ -5,7 +5,8 @@
 - **Sons des mobs** (`sons:` d'un mob) : apparition, sortie d'une paroi, relève à un tas d'os, vague cachée qui sort
   (ils remplacent alors le son du jeu), coup reçu, mort, pas, boucles (toujours, en combat, au calme ou
   pendant une action), signal / coup / second coup de chaque attaque, changements de phase, début d'une action,
-  événements du bestiaire. Clés du resource pack (`babel:...`) ou du jeu ; liste = un son au hasard ; volume, pitch,
+  événements du bestiaire, coup gardé et garde brisée, et chaque son du jeu des comportements du bestiaire (`bestiaire:`
+  sceau, contre-paroi, lanterne fêlée, recomposition...), remplacé quand le mob en a un. Clés du resource pack (`babel:...`) ou du jeu ; liste = un son au hasard ; volume, pitch,
   écart de pitch et catégorie réglables. Les erreurs de lecture sont signalées au chargement.
 - **API** : `zones(endroit)` (zones qui contiennent un point), `phase(entite)`, `combatsDe(joueur, distance)` (mobs
   engagés contre un joueur), `mobsProches(mob, endroit, distance)`, `jouerSonMob(entite, moment)`.

@@ -111,7 +111,11 @@ mouton:
 - **Sons des mobs** (`sons:`, 1.14.0) : sons du resource pack (`babel:monstre.squelette_pas_d_os`) ou du jeu, joués à
   l'apparition (`paroi` : sortie d'une paroi ; `releve` : relevé à un tas d'os ; `reveil` : vague cachée qui sort), au coup reçu (au plus un toutes les 0,5 s), à la mort, en marchant (`pas`, tous les N tics), en boucle
   tant qu'un joueur est à 24 blocs (`boucles`, avec `quand: toujours|combat|calme|<action>`), au signal, au coup et au
-  second coup de chaque attaque, aux changements de phase, au début d'une action et aux événements du bestiaire :
+  second coup de chaque attaque, aux changements de phase, au début d'une action, aux événements du bestiaire, au coup
+  gardé (`garde`, `garde-brisee`) et à la place des sons du jeu des comportements du bestiaire (`bestiaire:` : `parade`,
+  `partie-coupee`, `appel`, `contre-paroi`, `sceau`, `glane`, `troc`, `offrande`, `se-rend`, `sort-de-l-eau`,
+  `lanterne-posee`, `satellite-touche`, `tete-eclate`, `lanterne-felee`, `recomposition`, `piece-cassee`, `vu`,
+  `repousse` ; `arrive` et `eclair` à la racine) :
   ```yaml
   sons:
     mort: babel:monstre.squelette_effondrement_mort

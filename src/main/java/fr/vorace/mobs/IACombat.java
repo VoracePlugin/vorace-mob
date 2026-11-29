@@ -425,13 +425,13 @@ final class IACombat {
         if (!m.devant(angle) || tic() < s.ia.gardeBriseeJusqua) return montant;
         Mecaniques.Garde g = m.garde();
         s.ia.coupsGardes++;
-        s.e.getWorld().playSound(ml, Sound.ITEM_SHIELD_BLOCK, 0.8f, 1f);
+        if (!mobs.sons().momentA(s, "garde", ml)) s.e.getWorld().playSound(ml, Sound.ITEM_SHIELD_BLOCK, 0.8f, 1f);
         if (g.briseApres() > 0 && s.ia.coupsGardes >= g.briseApres()) {
             s.ia.coupsGardes = 0;
             s.ia.gardeBrisee = true;
             noter(s, "garde_brisee", 1);
             s.ia.gardeBriseeJusqua = tic() + g.ouverture();
-            s.e.getWorld().playSound(ml, Sound.ITEM_SHIELD_BREAK, 1f, 1f);
+            if (!mobs.sons().momentA(s, "garde-brisee", ml)) s.e.getWorld().playSound(ml, Sound.ITEM_SHIELD_BREAK, 1f, 1f);
             Modeles.Instance mi = modele(s);
             if (g.animation() != null && mi != null && mi.modele().animations().containsKey(g.animation())) mi.jouer(g.animation(), false);
             if (g.ouverture() > 0) entraver(s, g.ouverture() * 50L, false, false);

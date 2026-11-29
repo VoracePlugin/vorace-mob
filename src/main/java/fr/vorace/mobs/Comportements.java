@@ -179,7 +179,7 @@ final class Comportements {
         if (Geometrie.distance(l.getX(), l.getZ(), s.fuiteVers.getX(), s.fuiteVers.getZ()) <= 1.6) {
             s.arrive = t;
             mob.getPathfinder().stopPathfinding();
-            l.getWorld().playSound(l, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 0.6f);
+            if (!mobs.sons().momentA(s, "arrive", l)) l.getWorld().playSound(l, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 0.6f);
             l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 0.3, 0), 18, 0.3, 0.2, 0.3, 0,
                 org.bukkit.Material.BONE_BLOCK.createBlockData());
             return false;
@@ -235,7 +235,7 @@ final class Comportements {
     void eclair(Mobs.Suivi s, Mecaniques.Eclair ec) {
         Location l = s.e.getLocation();
         l.getWorld().spawnParticle(Particle.END_ROD, l.clone().add(0, 1, 0), 30, 0.6, 0.6, 0.6, 0.25);
-        l.getWorld().playSound(l, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.8f, 1.6f);
+        if (!mobs.sons().momentA(s, "eclair", l)) l.getWorld().playSound(l, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.8f, 1.6f);
         for (Player p : l.getWorld().getPlayers()) {
             if (p.getGameMode() == GameMode.SPECTATOR || p.getLocation().distanceSquared(l) > ec.rayon() * ec.rayon()) continue;
             p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, ec.aveuglement(), 0, false, false));
