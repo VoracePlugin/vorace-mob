@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 1.14.0 (sons des mobs, API pour la musique)
+
+- **Sons des mobs** (`sons:` d'un mob) : apparition, coup reçu, mort, pas, boucles (toujours, en combat, au calme ou
+  pendant une action), signal / coup / second coup de chaque attaque, changements de phase, début d'une action,
+  événements du bestiaire. Clés du resource pack (`babel:...`) ou du jeu ; liste = un son au hasard ; volume, pitch,
+  écart de pitch et catégorie réglables. Les erreurs de lecture sont signalées au chargement.
+- **API** : `zones(endroit)` (zones qui contiennent un point), `phase(entite)`, `combatsDe(joueur, distance)` (mobs
+  engagés contre un joueur), `mobsProches(mob, endroit, distance)`, `jouerSonMob(entite, moment)`.
+
 ## 1.13.0 (étage 1 de Babel : musique de l'Os-violon, Glaneur qui suit, cycle à plusieurs groupes)
 
 - **Rôle d'animation `jeu`** : en combat, il remplace les boucles de garde et de déplacement (l'Os-violon joue sa

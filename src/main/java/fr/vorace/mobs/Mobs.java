@@ -69,6 +69,7 @@ public final class Mobs {
     private final Butin butin;
     private final Comportements comportements;
     private final Bestiaire bestiaire;
+    private final Sons sons;
 
     /** Mobs suivis d'un point d'apparition (gardés dans donnees/apparitions.yml). */
     static final class EtatApparition {
@@ -95,6 +96,7 @@ public final class Mobs {
         butin = new Butin(plugin);
         comportements = new Comportements(plugin, this);
         bestiaire = new Bestiaire(plugin, this);
+        sons = new Sons(plugin);
     }
 
     /** Monté par un joueur ou un autre mob (les affichages de la barre de vie, passagers eux aussi, ne comptent pas). */
@@ -110,6 +112,8 @@ public final class Mobs {
     Butin butin() { return butin; }
     Comportements comportements() { return comportements; }
     Bestiaire bestiaire() { return bestiaire; }
+    /** Sons des mobs (section « sons: »). */
+    public Sons sons() { return sons; }
     Rangs rangs() { return rangs; }
     /** Tics écoulés depuis le démarrage des mobs. */
     long tics() { return tic; }
@@ -175,7 +179,9 @@ public final class Mobs {
         } catch (Throwable ignore) { }
         List<String> problemes = new ArrayList<>();
         Map<String, DefinitionMob> defs = new LinkedHashMap<>();
-        for (Map.Entry<String, ConfigurationSection> e : sections("mobs").entrySet()) {
+        Map<String, ConfigurationSection> sectionsMobs = sections("mobs");
+        try { sons.charger(sectionsMobs, problemes); } catch (Throwable ex) { problemes.add("sons : " + ex); }
+        for (Map.Entry<String, ConfigurationSection> e : sectionsMobs.entrySet()) {
             DefinitionMob d = DefinitionMob.lire(e.getKey(), e.getValue(), problemes);
             if (d != null) defs.put(d.id(), d);
         }
@@ -448,6 +454,9 @@ public final class Mobs {
     /** Mort (ou retrait) : le point d'apparition le remplacera après son délai. */
     public void mort(Entity e) {
         Suivi s = suivis.remove(e.getUniqueId());
+        if (s != null && e instanceof LivingEntity mourant && mourant.isDead()) {
+            try { sons.mort(s); } catch (Throwable ex) { erreur("sons " + s.d.id(), ex); }
+        }
         if (s != null && s.d.combattant()) {
             if (e instanceof LivingEntity le && le.isDead()) {
                 try { butin.mort(s, e.getLocation()); } catch (Throwable ex) { erreur("butin " + s.d.id(), ex); }
@@ -565,6 +574,7 @@ public final class Mobs {
         if (nouveau != null && !d.decor()) {
             try { comportements.apparition(nouveau); } catch (Throwable ex) { erreur("apparition " + d.id(), ex); }
             try { bestiaire.apparition(nouveau); } catch (Throwable ex) { erreur("bestiaire " + d.id(), ex); }
+            try { sons.apparition(nouveau); } catch (Throwable ex) { erreur("sons " + d.id(), ex); }
         }
         return e;
     }
@@ -917,6 +927,9 @@ public final class Mobs {
             Map<String, List<Suivi>> t = new HashMap<>();
             for (Suivi s : suivis.values()) if (s.troupeau != null) t.computeIfAbsent(s.troupeau, k -> new ArrayList<>()).add(s);
             troupeaux = t;
+        }
+        if (tic % 2 == 0) {
+            try { sons.tic(suivis.values(), tic); } catch (Throwable ex) { erreur("sons", ex); }
         }
         if (tic % 100 == 0) {
             try { verifierApparitions(); } catch (Throwable ex) { erreur("apparitions", ex); }

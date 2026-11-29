@@ -632,6 +632,32 @@ public final class TestMobs {
         verifier(!cy13.vagueDue(1_000 + 69_000, 1_000, 0.7) && cy13.vagueDue(1_000 + 70_000, 1_000, 0.7) && !cy13.vagueDue(1_000 + 70_000, 1_000),
             "cycle de 100 s : à 3 groupes, la vague revient au bout de 70 s");
 
+        // 1.14.0 : sons des mobs
+        List<String> pbs = new ArrayList<>();
+        Sons.SonsMob sm = Sons.lire("sq", YamlConfiguration.loadConfiguration(new java.io.StringReader(String.join("\n",
+            "sons:",
+            "  mort: babel:monstre.squelette_effondrement_mort",
+            "  touche: [babel:a, babel:b]",
+            "  pas: {son: babel:monstre.squelette_pas_d_os, tous-les: 9}",
+            "  boucles:",
+            "    - {son: babel:boucle, duree: 80}",
+            "    - {son: babel:violon, duree: 200, quand: combat}",
+            "    - {son: babel:sans_duree}",
+            "  attaques:",
+            "    massue: {signal: babel:sig, coup: {son: babel:coup, volume: 0.8, categorie: players}}",
+            "    estoc: babel:estoc",
+            "  phases: [babel:p1, babel:p2]",
+            "  actions: {manger: babel:manger}",
+            "  evenements:",
+            "    - {cle: e1.sceau_recolle, son: babel:sceau}",
+            "  apparition: \"Pas Valide!\""))).getConfigurationSection("sons"), pbs);
+        verifier(sm != null && sm.de("mort").get(0).cle().equals("babel:monstre.squelette_effondrement_mort") && sm.de("touche").size() == 2
+            && sm.pasTous() == 9 && sm.boucles().size() == 2 && sm.boucles().get(1).quand().equals("combat")
+            && sm.de("attaque.massue.signal") != null && sm.de("attaque.massue.coup").get(0).volume() == 0.8f
+            && sm.de("attaque.massue.coup").get(0).categorie() == org.bukkit.SoundCategory.PLAYERS && sm.de("attaque.estoc.coup") != null
+            && sm.de("phase.2").get(0).cle().equals("babel:p2") && sm.de("action.manger") != null && sm.de("evenement.e1.sceau_recolle") != null
+            && sm.de("apparition") == null && pbs.size() == 2, "sons d'un mob : moments, boucles, attaques, phases, actions, événements ; erreurs signalées " + pbs);
+
         System.out.println(echecs == 0 ? "TOUS LES TESTS PASSENT" : echecs + " ECHEC(S)");
         System.exit(echecs == 0 ? 0 : 1);
     }

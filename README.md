@@ -108,6 +108,22 @@ mouton:
   Événement `VoraceMobEvenementEvent` (joueur, mob, clé) : le plugin des quêtes le compte.
 - **Plusieurs groupes de joueurs** autour d'un point d'apparition (48 blocs) : cycle et réapparition × (1 − 0,15 par
   groupe en plus), 60 % au moins. Rôle d'animation `jeu` : joué en combat à la place des boucles de garde et de marche.
+- **Sons des mobs** (`sons:`, 1.14.0) : sons du resource pack (`babel:monstre.squelette_pas_d_os`) ou du jeu, joués à
+  l'apparition, au coup reçu (au plus un toutes les 0,5 s), à la mort, en marchant (`pas`, tous les N tics), en boucle
+  tant qu'un joueur est à 24 blocs (`boucles`, avec `quand: toujours|combat|calme|<action>`), au signal, au coup et au
+  second coup de chaque attaque, aux changements de phase, au début d'une action et aux événements du bestiaire :
+  ```yaml
+  sons:
+    mort: babel:monstre.squelette_effondrement_mort
+    pas: {son: babel:monstre.squelette_pas_d_os, tous-les: 9}
+    boucles: [{son: babel:monstre.cierge_errant_cire_et_flamme, duree: 80}]      # durée en tics
+    attaques: {coup_de_massue: {signal: babel:..., coup: babel:..., second-coup: babel:...}}
+    phases: [babel:monstre.passeur_armure_qui_s_effondre]
+    actions: {manger: babel:monstre.goule_mange_un_corps}
+    evenements: [{cle: e1.sceau_recolle, son: babel:monstre.sauteur_scelle_sceau_recolle}]
+  ```
+  Un son peut être une liste (un au hasard) ou `{son, volume, pitch, pitch-hasard, categorie}` (catégorie `hostile` par
+  défaut, pitch ± 0,08 au hasard).
 - **Joueurs en créatif** : ils comptent comme les autres pour faire vivre les mobs et les effrayer (oiseaux,
   lapins...), mais ne sont jamais attaqués. Seuls les spectateurs et les joueurs invisibles sont ignorés.
 - **IA** : `ia: vorace` (le cerveau remplace l'IA de déplacement du jeu), `ia: jeu` (l'IA du jeu, gardée en laisse :
@@ -119,7 +135,8 @@ mouton:
   le nom d'un joueur relève les mobs autour de lui).
 - API : `fr.vorace.mobs.VoraceMobAPI` (`invoquerMob`, `mobVorace`, `actionMob`, `effrayerMob` ; combat : `stat`, `vie`, `infliger`, `coupEnCours`,
   `joueursDuCombat`, `imposerJoueurs`, `noterCondition`, `contribuer`, `munitions`, `retirerMunitions`, `sansButin`,
-  `infliger(entite, montant, source, type, nature)`, `visiblePour`, `fragmentsAme`...) ; événements
+  `infliger(entite, montant, source, type, nature)`, `visiblePour`, `fragmentsAme`...) ; musique : `zones(endroit)`, `phase`,
+  `combatsDe(joueur, distance)`, `mobsProches(mob, endroit, distance)`, `jouerSonMob(entite, moment)` ; événements
   `fr.vorace.mobs.VoraceMobActionEvent` à chaque changement d'action et `VoraceMobEvenementEvent` (bestiaire).
 
 ## Installation

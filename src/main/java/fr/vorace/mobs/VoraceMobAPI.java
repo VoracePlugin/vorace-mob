@@ -375,4 +375,58 @@ public final class VoraceMobAPI {
         s.cerveau().effrayer(peur);
         return true;
     }
+
+    // ------------------------------------------------------------------ 1.14.0 : musique et sons
+
+    /** Identifiants des zones (zones/*.yml) qui contiennent ce point, dans l'ordre des fichiers ; liste vide sinon. */
+    public static java.util.List<String> zones(Location l) {
+        Mobs m = mobs();
+        java.util.List<String> res = new java.util.ArrayList<>();
+        if (m == null || l == null || l.getWorld() == null) return res;
+        String monde = l.getWorld().getName();
+        for (Zone z : m.zones()) if (z.monde().equals(monde) && z.contient(l.getX(), l.getZ())) res.add(z.id());
+        return res;
+    }
+
+    /** Phase du mob de combat (0 : pas encore changé de phase, 1 : première phase passée...) ; −1 si ce n'en est pas un. */
+    public static int phase(Entity e) {
+        Mobs.Suivi s = combattant(e);
+        return s == null ? -1 : s.ia == null ? 0 : s.ia.phase;
+    }
+
+    /**
+     * Mobs de combat engagés contre ce joueur : il est dans leur table de menace, ou il est à moins de {@code distance}
+     * blocs d'un mob engagé. Pour la musique de combat.
+     */
+    public static java.util.List<Entity> combatsDe(Player p, double distance) {
+        Mobs m = mobs();
+        java.util.List<Entity> res = new java.util.ArrayList<>();
+        if (m == null || p == null) return res;
+        double d2 = distance * distance;
+        for (Mobs.Suivi s : m.suivis()) {
+            if (s.ia == null || !s.ia.engage || !s.e.isValid() || s.e.getWorld() != p.getWorld()) continue;
+            if (s.ia.menace.containsKey(p.getUniqueId()) || s.e.getLocation().distanceSquared(p.getLocation()) < d2) res.add(s.e);
+        }
+        return res;
+    }
+
+    /** Mobs de vorace-mob de ce type à moins de {@code distance} blocs de ce point (vivants). */
+    public static java.util.List<Entity> mobsProches(String id, Location l, double distance) {
+        Mobs m = mobs();
+        java.util.List<Entity> res = new java.util.ArrayList<>();
+        if (m == null || id == null || l == null || l.getWorld() == null) return res;
+        double d2 = distance * distance;
+        for (Mobs.Suivi s : m.suivis()) {
+            if (!s.definition().id().equalsIgnoreCase(id) || !s.e.isValid() || s.e.getWorld() != l.getWorld()) continue;
+            if (s.e.getLocation().distanceSquared(l) < d2) res.add(s.e);
+        }
+        return res;
+    }
+
+    /** Joue le son de ce moment du mob (« apparition », « mort », « attaque.&lt;id&gt;.coup »...) ; faux s'il n'en a pas. */
+    public static boolean jouerSonMob(Entity e, String moment) {
+        Mobs m = mobs();
+        Mobs.Suivi s = m == null ? null : m.suivi(e);
+        return s != null && moment != null && m.sons().moment(s, moment.toLowerCase(Locale.ROOT));
+    }
 }

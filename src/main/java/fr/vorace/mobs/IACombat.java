@@ -877,6 +877,7 @@ final class IACombat {
         e.t0 = t;
         e.frappe = false;
         e.secondFait = false;
+        mobs.sons().attaque(s, c, "signal");
         if (c.munitions() && e.munitions > 0) e.munitions--;
         Player vise = cible;
         if (c.fixation() != null) {
@@ -1032,6 +1033,7 @@ final class IACombat {
      * son multiplicateur (au lieu de celui de l'attaque).
      */
     private void secondCoup(Mobs.Suivi s, Mob mob, Competence c) {
+        mobs.sons().attaque(s, c, "second-coup");
         Competence.SecondCoup sc = c.secondCoup();
         double part = c.multiplicateur() > 0 ? sc.multiplicateur() / c.multiplicateur() : sc.multiplicateur();
         Location l = mob.getLocation();
@@ -1195,6 +1197,7 @@ final class IACombat {
 
     private void executer(Mobs.Suivi s, Mob mob, Competence c, Player vise, int k) {
         if (k == 0) s.ia.attaques++;
+        if (k == 0) mobs.sons().attaque(s, c, "coup");
         if (k == 0 && c.invocation() != null) invoquer(s, mob, c.invocation(), vise);
         if (c.soinAllie() != null) {
             Mobs.Suivi al = allieABlesse(s, c);
@@ -1631,6 +1634,7 @@ final class IACombat {
             Combat.Phase ph = cb.phases().get(s.ia.phase);
             s.ia.phase++;
             s.ia.vitessePhase *= ph.vitesse();
+            mobs.sons().phase(s, s.ia.phase);
             if (ph.annonce() != null) annoncer(s, ph.annonce());
             if (ph.animation() != null && m != null && m.modele().animations().containsKey(ph.animation())) {
                 m.jouer(ph.animation(), false);

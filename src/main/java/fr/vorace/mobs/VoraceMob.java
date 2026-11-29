@@ -87,6 +87,7 @@ public final class VoraceMob extends JavaPlugin {
             mobs.charger();
             Bukkit.getPluginManager().registerEvents(new EcouteurMobs(this), this);
             Bukkit.getPluginManager().registerEvents(mobs.bestiaire(), this);
+            Bukkit.getPluginManager().registerEvents(mobs.sons(), this);
             mobs.demarrer();
         } catch (Throwable t) {
             mobs = null;

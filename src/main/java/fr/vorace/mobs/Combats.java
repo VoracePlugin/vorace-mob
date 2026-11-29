@@ -127,6 +127,7 @@ final class Combats {
         }
         sauver(s);
         afficher(s);
+        if (s.vie > 0 && montant > 0) mobs.sons().touche(s);
         if (s.vie > 0 && !mobs.bestiaire().contourne()) mobs.bestiaire().apresCoup(s, source);   // formes, Lame qui se rend
         if (!(s.e instanceof LivingEntity le)) return 0;
         double avant = le.getHealth();
