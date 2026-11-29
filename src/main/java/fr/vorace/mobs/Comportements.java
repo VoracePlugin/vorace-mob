@@ -199,7 +199,7 @@ final class Comportements {
         if (n == null) return;
         mobs.marquerSansButin(n);
         if (n.d.combattant()) mobs.combats().fixerVie(n, n.vieMax * r.vie());
-        ou.getWorld().playSound(ou, Sound.ENTITY_SKELETON_AMBIENT, 1f, 0.6f);
+        if (!mobs.sons().moment(n, "releve")) ou.getWorld().playSound(ou, Sound.ENTITY_SKELETON_AMBIENT, 1f, 0.6f);
     }
 
     // ================================================================== mort, apparition
@@ -288,7 +288,7 @@ final class Comportements {
         apparition(s);
         BlockData pierre = mur != null ? mur.getBlockData() : org.bukkit.Material.STONE.createBlockData();
         final Location f = fissure;
-        w.playSound(f, Sound.BLOCK_DEEPSLATE_BREAK, 0.9f, 0.6f);
+        if (!mobs.sons().moment(s, "paroi")) w.playSound(f, Sound.BLOCK_DEEPSLATE_BREAK, 0.9f, 0.6f);
         new org.bukkit.scheduler.BukkitRunnable() {
             int t = 0;
             @Override public void run() {

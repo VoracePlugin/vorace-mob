@@ -27,7 +27,10 @@ import java.util.UUID;
  * le volume et la portée de base sont dans le sounds.json du pack.
  * <pre>
  * sons:
- *   apparition: babel:decor.paroi_qui_s_ouvre_apparition
+ *   apparition: babel:...                              # chaque apparition
+ *   paroi: babel:decor.paroi_qui_s_ouvre_apparition    # sortie d'une paroi (remplace le son de la fissure)
+ *   releve: babel:monstre.squelette_os_qui_se_rassemblent_releve   # relevé à un tas d'os
+ *   reveil: babel:decor.tas_d_os_casse                 # vague cachée qui sort (son du premier mob de la vague)
  *   touche: babel:monstre.squelette_garde_brisee        # coup reçu (au plus un toutes les 0,5 s)
  *   mort: babel:monstre.squelette_effondrement_mort
  *   pas: {son: babel:monstre.squelette_pas_d_os, tous-les: 9}   # en marchant, tous les 9 tics
@@ -91,7 +94,7 @@ public final class Sons implements Listener {
 
     static SonsMob lire(String id, ConfigurationSection s, List<String> problemes) {
         Map<String, List<Son>> m = new LinkedHashMap<>();
-        for (String cle : List.of("apparition", "touche", "mort")) mettre(m, cle, lireSons(s.get(cle), id + "." + cle, problemes));
+        for (String cle : List.of("apparition", "paroi", "releve", "reveil", "touche", "mort")) mettre(m, cle, lireSons(s.get(cle), id + "." + cle, problemes));
         int pasTous = 10;
         Object pas = s.get("pas");
         if (pas instanceof ConfigurationSection ps) {
@@ -197,6 +200,15 @@ public final class Sons implements Listener {
     }
 
     void apparition(Mobs.Suivi s) { moment(s, "apparition"); }
+
+    /** Son de ce moment pour un type de mob, joué à cet endroit (vague cachée qui sort). Vrai si un son a été joué. */
+    boolean momentMob(String mob, String moment, Location ou) {
+        SonsMob m = de(mob);
+        List<Son> l = m == null ? null : m.de(moment);
+        if (l == null) return false;
+        jouer(l, ou);
+        return true;
+    }
     void mort(Mobs.Suivi s) { moment(s, "mort"); }
     void phase(Mobs.Suivi s, int phase) { moment(s, "phase." + phase); }
 

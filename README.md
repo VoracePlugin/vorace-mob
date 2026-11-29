@@ -109,7 +109,7 @@ mouton:
 - **Plusieurs groupes de joueurs** autour d'un point d'apparition (48 blocs) : cycle et réapparition × (1 − 0,15 par
   groupe en plus), 60 % au moins. Rôle d'animation `jeu` : joué en combat à la place des boucles de garde et de marche.
 - **Sons des mobs** (`sons:`, 1.14.0) : sons du resource pack (`babel:monstre.squelette_pas_d_os`) ou du jeu, joués à
-  l'apparition, au coup reçu (au plus un toutes les 0,5 s), à la mort, en marchant (`pas`, tous les N tics), en boucle
+  l'apparition (`paroi` : sortie d'une paroi ; `releve` : relevé à un tas d'os ; `reveil` : vague cachée qui sort), au coup reçu (au plus un toutes les 0,5 s), à la mort, en marchant (`pas`, tous les N tics), en boucle
   tant qu'un joueur est à 24 blocs (`boucles`, avec `quand: toujours|combat|calme|<action>`), au signal, au coup et au
   second coup de chaque attaque, aux changements de phase, au début d'une action et aux événements du bestiaire :
   ```yaml

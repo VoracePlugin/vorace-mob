@@ -837,7 +837,7 @@ public final class Mobs {
             int n = Math.min(et.attente, a.nombre() - et.membres.size());
             et.attente = 0;
             if (n > 0) poser(a, et, w, n, System.currentTimeMillis());
-            w.playSound(centre, org.bukkit.Sound.BLOCK_BONE_BLOCK_BREAK, 1f, 0.6f);
+            if (a.mobs().isEmpty() || !sons.momentMob(a.mobs().get(0), "reveil", centre)) w.playSound(centre, org.bukkit.Sound.BLOCK_BONE_BLOCK_BREAK, 1f, 0.6f);
         }
     }
 
