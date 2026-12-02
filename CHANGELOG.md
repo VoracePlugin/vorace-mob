@@ -1,5 +1,12 @@
 # Journal des changements
 
+
+## 1.15.0
+
+- **Hitbox qui suit le modèle** : nouvelle clé `hitbox` d'un mob (`hitbox: 2.4`, ou `[largeur, hauteur]` : seule la hauteur
+  compte). L'entité du jeu est mise à l'échelle (attribut `scale`) pour que sa boîte de coups ait cette hauteur, multipliée
+  par la `taille` tirée. Sans la clé, rien ne change. Retour du test du 2 déc. : on tapait dans le vide à côté des grands
+  monstres, qui gardaient la boîte d'un husk (0,6 × 1,95).
 ## 1.14.1 (barre de vie qui ne saute plus)
 
 - **Barre de vie des mobs** : en rétrécissant, elle ne revenait plus d'un coup à sa place de départ avant de glisser. Le

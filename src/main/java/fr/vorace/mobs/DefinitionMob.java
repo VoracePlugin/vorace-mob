@@ -29,13 +29,15 @@ import java.util.Map;
  * @param combat     bloc {@code combat:} (niveau, Vie, rang, stats) ; null = mob sans combat (Vie du jeu)
  * @param neutre     mob de combat qui n'attaque que si on le frappe (Glaneur, Lame-orpheline)
  * @param quete      entité de quête sans combat : invulnérable, regard, vu, ronde ({@link Speciaux.Quete})
+ * @param hitbox     hauteur de la boîte de coups à la taille 1 (blocs), 0 = celle de l'entité du jeu (1.15) : l'entité est
+ *                   mise à l'échelle (attribut « scale ») pour que sa boîte suive le modèle
  */
 public record DefinitionMob(String id, String nom, String type, List<String> modeles, double tailleMin, double tailleMax,
                             double vie, double vitesse, double degats, Cerveau.Caractere caractere, String ia, double laisse,
                             String zone, Cerveau.Activite activite, double cohesion, double detection, List<String> nourriture,
                             boolean boit, boolean silencieux, Map<String, String> animations, List<String> ennui, double envol,
                             String vol, double altMin, double altMax, double marche, Combat combat, boolean neutre,
-                            Speciaux.Quete quete) {
+                            Speciaux.Quete quete, double hitbox) {
 
     public boolean decor() { return type.equals("decor"); }
     public boolean cerveau() { return ia.equals("vorace") && !decor() && vol == null; }
@@ -101,7 +103,16 @@ public record DefinitionMob(String id, String nom, String type, List<String> mod
             List.copyOf(nourriture), s.getBoolean("boit", true), s.getBoolean("silencieux", false), Map.copyOf(anims), List.copyOf(ennui),
             Math.max(0, s.getDouble("envol", 0)), volLu(id, s, problemes), alt(s, 0), alt(s, 1), Math.max(0, s.getDouble("marche", 0)),
             Combat.lire(id, s.getConfigurationSection("combat"), problemes), s.getBoolean("neutre", false),
-            Speciaux.Quete.lire(id, s, problemes));
+            Speciaux.Quete.lire(id, s, problemes), hitboxLue(s));
+    }
+
+    /** « hitbox: 2.4 » (hauteur) ou « hitbox: [1.2, 2.4] » (largeur, hauteur) : seule la hauteur règle l'échelle. */
+    private static double hitboxLue(ConfigurationSection s) {
+        if (s.isList("hitbox")) {
+            List<?> l = s.getList("hitbox");
+            return l.isEmpty() ? 0 : Math.max(0, Zone.num(l.get(l.size() - 1)));
+        }
+        return Math.max(0, s.getDouble("hitbox", 0));
     }
 
     private static String volLu(String id, ConfigurationSection s, List<String> problemes) {
