@@ -1,6 +1,12 @@
 # Journal des changements
 
 
+## 1.15.1
+
+- **Monstres de quête réservés** : un mob caché à un joueur (monstre de la quête d'un autre) ne le vise plus et ne le
+  touche plus, même avec un coup de zone. Retour du test du 2 déc. : les monstres visibles par un seul joueur frappaient
+  les autres.
+
 ## 1.15.0
 
 - **Hitbox qui suit le modèle** : nouvelle clé `hitbox` d'un mob (`hitbox: 2.4`, ou `[largeur, hauteur]` : seule la hauteur

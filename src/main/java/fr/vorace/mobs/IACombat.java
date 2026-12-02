@@ -184,7 +184,8 @@ final class IACombat {
 
     /** Cible valable pour ce mob : {@link #valide} et hors d'une zone sûre (elle n'est ni visée ni touchée). */
     boolean cibleValide(Player p, Entity mob) {
-        return valide(p, mob) && !mobs.zoneSure(p.getLocation());
+        // un mob caché à ce joueur (monstre d'une quête qui n'est pas la sienne) ne le vise ni ne le touche
+        return valide(p, mob) && p.canSee(mob) && !mobs.zoneSure(p.getLocation());
     }
 
     /** Ajoute de la menace (et engage le mob s'il ne l'était pas). */
