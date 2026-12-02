@@ -558,6 +558,12 @@ public final class Mobs {
                 Modeles.Instance i = modeles.attacher(le, modele);
                 if (i != null && Math.abs(taille - 1) > 1e-3) i.taille(taille);
             }
+            // (1.15.0) retour d'Antoine du 2 déc. : la boîte de coups suit le modèle (« hitbox » du mob), au lieu de rester
+            // celle de l'entité du jeu (0,6 × 1,95 pour un husk) sous un Glaneur de 4,8 blocs
+            if (d.hitbox() > 0 && e instanceof LivingEntity le && le.getHeight() > 0.05) {
+                AttributeInstance echelle = attribut(le, "scale");
+                if (echelle != null) echelle.setBaseValue(Math.max(0.0625, Math.min(16, d.hitbox() * taille / le.getHeight())));
+            }
         }
         PersistentDataContainer pdc = e.getPersistentDataContainer();
         pdc.set(cleMob, PersistentDataType.STRING, d.id());
