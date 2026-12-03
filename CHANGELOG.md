@@ -1,6 +1,15 @@
 # Journal des changements
 
 
+## 1.16.1 (notes et cordes : effets des attaques sans modèle)
+
+Retour d'Antoine du 3 déc. sur les Os-violons (« qu'ils lancent des notes ou des cordes, avec un vrai sound design »).
+- `effets.particule` d'une attaque : `note` (notes de musique colorées qui filent, gerbe de notes à l'impact) ou `corde`
+  (une corde tendue entre la main et le tir ; sur une `ligne`, la corde se tend pendant le signal puis claque).
+- `effets.son` : son du tir (ou du claquement d'une ligne) à la place de celui du blaze ; une salve monte un accord faux
+  (hauteurs 0,94 / 0,79 / 0,67). `effets.son-impact` : son de l'impact. Clés du pack (`babel:...`) ou du jeu.
+- Sans ces clés, rien ne change.
+
 ## 1.16.0 (combat plus menaçant, retour du test du 3 déc.)
 
 - **Attaques non interruptibles par défaut** (`interruptible: false`) : un coup reçu ou un contrôle pendant le signal ne

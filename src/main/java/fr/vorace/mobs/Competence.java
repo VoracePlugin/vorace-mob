@@ -141,14 +141,32 @@ public record Competence(String id, String nom, String animation, Forme forme, d
         }
     }
 
-    /** Modèles animés des effets d'une attaque (null : particules). */
-    public record Effets(String marque, String projectile, String impact, String pluie, String flaque) {
-        static final Effets AUCUN = new Effets(null, null, null, null, null);
+    /**
+     * Modèles animés des effets d'une attaque (null : particules). (1.16.1) Sans modèle, {@code particule} change les
+     * particules du tir : « note » (notes de musique colorées qui filent), « corde » (une corde tendue entre le mob et le
+     * tir, ou le long d'une ligne pendant le signal) ; {@code son} remplace le son du tir et {@code son-impact} celui de
+     * l'impact (clé du pack, ex. « babel:monstre.os_violon_crescendo », ou d'un son du jeu, ex. « block.note_block.harp »).
+     */
+    public record Effets(String marque, String projectile, String impact, String pluie, String flaque, String particule, String son,
+                         String sonImpact) {
+        static final Effets AUCUN = new Effets(null, null, null, null, null, null, null, null);
+
+        Effets(String marque, String projectile, String impact, String pluie, String flaque) {
+            this(marque, projectile, impact, pluie, flaque, null, null, null);
+        }
 
         static Effets lire(ConfigurationSection s) {
             if (s == null) return AUCUN;
-            return new Effets(s.getString("marque"), s.getString("projectile"), s.getString("impact"), s.getString("pluie"), s.getString("flaque"));
+            String part = s.getString("particule");
+            return new Effets(s.getString("marque"), s.getString("projectile"), s.getString("impact"), s.getString("pluie"), s.getString("flaque"),
+                part == null ? null : part.toLowerCase(Locale.ROOT).trim(), s.getString("son"), s.getString("son-impact"));
         }
+
+        /** Notes de musique à la place des flammes. */
+        public boolean notes() { return "note".equals(particule) || "notes".equals(particule); }
+
+        /** Une corde tendue (fil ivoire) à la place des flammes. */
+        public boolean corde() { return "corde".equals(particule) || "cordes".equals(particule); }
     }
 
     /** Os de départ du tir n° k d'une salve (ils tournent), ou null. */

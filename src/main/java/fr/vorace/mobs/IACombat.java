@@ -115,7 +115,7 @@ final class IACombat {
         final Vector depart, arrivee;
         final double hauteur;
         final int duree;
-        int t;
+        int t, rang;
         Modeles.Instance fx, marque;
 
         Projectile(Mobs.Suivi s, Competence c, Vector depart, Vector arrivee, double hauteur, int duree) {
@@ -1105,8 +1105,13 @@ final class IACombat {
             if (e.marques.isEmpty() && dt % 2 == 0) marquer(s, mob, c, (double) dt / Math.max(1, c.signal()));
             if (c.forme() == Competence.Forme.PROJECTILE && c.effets().projectile() == null && dt % 3 == 0) {
                 Location main = depart(s, mob, c, 0);
-                main.getWorld().spawnParticle(Particle.FLAME, main, 2, 0.08, 0.08, 0.08, 0.01);
+                if (c.effets().notes()) main.getWorld().spawnParticle(Particle.NOTE, main.clone().add(0, 0.2, 0), 0, hasard.nextInt(25) / 24.0, 0, 0, 1);
+                else if (c.effets().corde()) main.getWorld().spawnParticle(Particle.DUST, main, 2, 0.05, 0.05, 0.05, 0, FIL);
+                else main.getWorld().spawnParticle(Particle.FLAME, main, 2, 0.08, 0.08, 0.08, 0.01);
             }
+            // (1.16.1) une ligne « corde » : la corde se tend devant lui pendant le signal
+            if (c.forme() == Competence.Forme.LIGNE && c.effets().corde() && dt % 2 == 0) corde(mob.getWorld(), depart(s, mob, c, 0),
+                s.ia.visee.clone().add(s.ia.direction.clone().multiply(c.rayon())).add(0, 1.1, 0), FIL);
             if (c.fixation() != null && vise != null && dt % 4 == 0) {
                 vise.getWorld().spawnParticle(Particle.DUST, vise.getLocation().add(0, 2.4, 0), 6, 0.15, 0.15, 0.15, 0,
                     new Particle.DustOptions(Color.fromRGB(0xFF2020), 1.4f));
@@ -1378,7 +1383,14 @@ final class IACombat {
                     double avant = v.dot(dir), cote = Math.abs(v.getX() * -dir.getZ() + v.getZ() * dir.getX());
                     if (avant >= -0.3 && avant <= c.rayon() && cote <= c.largeur() / 2 + 0.3 && Math.abs(p.getLocation().getY() - l.getY()) < 2.5) toucher(s, mob, c, p, 1);
                 }
-                w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
+                if (c.effets().corde()) {
+                    // (1.16.1) la corde claque : un éclair de fil sur toute la ligne
+                    Location bout = l.clone().add(dir.clone().multiply(c.rayon())).add(0, 1.1, 0);
+                    corde(w, l.clone().add(0, 1.1, 0), bout, new Particle.DustOptions(Color.fromRGB(0xFFF4D6), 1.0f));
+                    w.spawnParticle(Particle.CRIT, bout, 10, 0.2, 0.2, 0.2, 0.2);
+                }
+                if (c.effets().son() != null) w.playSound(l, c.effets().son(), org.bukkit.SoundCategory.HOSTILE, 1f, 0.9f);
+                else w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
             }
         }
         if (k == 0) mobs.bestiaire().apresExecution(s, mob, c, vise);
@@ -1414,8 +1426,25 @@ final class IACombat {
         Vector dir = b.toVector().subtract(a.toVector()).setY(0);
         p.fx = fx(c.effets().projectile(), a, dir.lengthSquared() > 1e-4 ? yaw(dir) : 0, "vol", Math.max(0.8, c.rayon() / 1.5));
         p.marque = marqueFx(c, b, c.rayon(), duree, 0);
+        p.rang = k;
         projectiles.add(p);
-        a.getWorld().playSound(a, Sound.ENTITY_BLAZE_SHOOT, 0.7f, 1.2f);
+        if (c.effets().son() != null) a.getWorld().playSound(a, c.effets().son(), org.bukkit.SoundCategory.HOSTILE, 0.9f, NOTES_FAUSSES[Math.floorMod(k, NOTES_FAUSSES.length)]);
+        else a.getWorld().playSound(a, Sound.ENTITY_BLAZE_SHOOT, 0.7f, 1.2f);
+    }
+
+    /** Hauteurs des notes d'une salve (1.16.1) : un accord faux, un peu plus grave à chaque tir. */
+    static final float[] NOTES_FAUSSES = {0.94f, 0.79f, 0.67f, 0.89f};
+    /** Couleur d'une corde (ivoire terni). */
+    static final Particle.DustOptions FIL = new Particle.DustOptions(Color.fromRGB(0xE8DFC4), 0.55f);
+
+    /** Une corde tendue de {@code a} à {@code b} (particules espacées de 0,25 bloc). */
+    static void corde(World w, Location a, Location b, Particle.DustOptions fil) {
+        if (a == null || b == null || a.getWorld() != b.getWorld()) return;
+        Vector d = b.toVector().subtract(a.toVector());
+        double n = d.length();
+        if (n < 0.1 || n > 24) return;
+        d.multiply(1 / n);
+        for (double k = 0; k <= n; k += 0.25) w.spawnParticle(Particle.DUST, a.clone().add(d.clone().multiply(k)), 1, 0, 0, 0, 0, fil);
     }
 
     /**
@@ -1563,6 +1592,16 @@ final class IACombat {
                 Location lf = ici.clone();
                 lf.setYaw(pr.fx.base().getLocation().getYaw());
                 pr.fx.base().teleport(lf);
+            } else if (pr.c.effets().notes()) {
+                // (1.16.1) des notes qui filent, de la couleur de leur rang dans la salve, et une traînée de poussière pâle
+                w.spawnParticle(Particle.NOTE, ici, 0, ((pr.rang * 7 + pr.t) % 25) / 24.0, 0, 0, 1);
+                if (pr.t % 2 == 0) w.spawnParticle(Particle.NOTE, ici.clone().add(hasard.nextGaussian() * 0.15, 0.15, hasard.nextGaussian() * 0.15), 0,
+                    ((pr.rang * 7 + pr.t + 12) % 25) / 24.0, 0, 0, 1);
+                w.spawnParticle(Particle.DUST, ici, 2, 0.08, 0.08, 0.08, 0, new Particle.DustOptions(Color.fromRGB(pr.c.couleur()), 0.9f));
+            } else if (pr.c.effets().corde()) {
+                // (1.16.1) une corde lancée : le fil reste tendu entre sa main et la pointe
+                corde(w, depart(pr.s, mob, pr.c, pr.rang), ici, FIL);
+                w.spawnParticle(Particle.CRIT, ici, 1, 0.02, 0.02, 0.02, 0);
             } else {
                 w.spawnParticle(Particle.FLAME, ici, 3, 0.06, 0.06, 0.06, 0.005);
                 w.spawnParticle(Particle.DUST, ici, 2, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(Color.fromRGB(pr.c.couleur()), 1.3f));
@@ -1613,11 +1652,23 @@ final class IACombat {
         retirerFx(pr.marque);
         Location bas = sol(ou);
         if (fx(c.effets().impact(), bas, hasard.nextFloat() * 360, "impact", c.rayon()) == null) {
-            w.spawnParticle(Particle.LAVA, ou, 10, c.rayon() * 0.4, 0.2, c.rayon() * 0.4, 0);
-            w.spawnParticle(Particle.FLAME, ou, 24, c.rayon() * 0.5, 0.15, c.rayon() * 0.5, 0.03);
-            w.spawnParticle(Particle.LARGE_SMOKE, ou, 6, 0.4, 0.2, 0.4, 0.01);
+            if (c.effets().notes()) {
+                // (1.16.1) l'accord éclate : une gerbe de notes et un cercle d'onde
+                for (int k = 0; k < 10; k++) w.spawnParticle(Particle.NOTE, ou.clone().add(hasard.nextGaussian() * c.rayon() * 0.35, 0.3 + hasard.nextDouble() * 0.8,
+                    hasard.nextGaussian() * c.rayon() * 0.35), 0, hasard.nextInt(25) / 24.0, 0, 0, 1);
+                cercle(w, bas.clone().add(0, 0.15, 0), c.rayon(), c.couleur(), 0);
+            } else if (c.effets().corde()) {
+                w.spawnParticle(Particle.CRIT, ou, 14, 0.25, 0.25, 0.25, 0.25);
+                w.spawnParticle(Particle.DUST, ou, 10, 0.3, 0.3, 0.3, 0, FIL);
+            } else {
+                w.spawnParticle(Particle.LAVA, ou, 10, c.rayon() * 0.4, 0.2, c.rayon() * 0.4, 0);
+                w.spawnParticle(Particle.FLAME, ou, 24, c.rayon() * 0.5, 0.15, c.rayon() * 0.5, 0.03);
+                w.spawnParticle(Particle.LARGE_SMOKE, ou, 6, 0.4, 0.2, 0.4, 0.01);
+            }
         }
-        w.playSound(ou, Sound.BLOCK_LAVA_POP, 1f, 0.9f);
+        if (c.effets().sonImpact() != null) w.playSound(ou, c.effets().sonImpact(), org.bukkit.SoundCategory.HOSTILE, 1f, 0.8f + hasard.nextFloat() * 0.3f);
+        else if (c.effets().notes() || c.effets().corde()) w.playSound(ou, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+        else w.playSound(ou, Sound.BLOCK_LAVA_POP, 1f, 0.9f);
         for (Player j : w.getPlayers()) {
             if (!cibleValide(j, mob)) continue;
             Location jl = j.getLocation();
