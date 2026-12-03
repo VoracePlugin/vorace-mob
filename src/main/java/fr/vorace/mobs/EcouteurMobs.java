@@ -81,11 +81,29 @@ public final class EcouteurMobs implements Listener {
         plugin.mobs().mort(e.getEntity());
     }
 
-    /** Pendant un coup porté par vorace-mob, vorace-core ne relance pas l'animation d'attaque (elle a déjà joué). */
+    /**
+     * Pendant un coup porté par vorace-mob, vorace-core ne relance pas l'animation d'attaque (elle a déjà joué). Pendant
+     * une attaque non interruptible (1.16.0), le sursaut d'un coup reçu ne remplace pas son geste : on voit l'attaque
+     * aller au bout (la teinte rouge reste).
+     */
     @EventHandler(ignoreCancelled = true)
     public void animation(fr.vorace.api.VoraceModeleAnimationEvent e) {
         Mobs.Suivi s = plugin.mobs() == null ? null : plugin.mobs().suivi(e.getBase());
-        if (s != null && s.sansAnimAuto) e.setCancelled(true);
+        if (s == null) return;
+        if (s.sansAnimAuto) { e.setCancelled(true); return; }
+        if (s.ia != null && s.ia.enCours != null && !s.ia.enCours.interruptible() && sursaut(s, e.getAnimation())) e.setCancelled(true);
+    }
+
+    private static boolean sursaut(Mobs.Suivi s, String anim) {
+        if (anim == null) return false;
+        if (anim.equals(s.d.animation("touche"))) return true;
+        return fr.vorace.modeles.Modeles.AUTO.getOrDefault("degat", java.util.List.of()).contains(anim);
+    }
+
+    /** Un mob de combat ne se change pas en zombie ou en noyé dans l'eau (son modèle et son suivi seraient perdus). */
+    @EventHandler(ignoreCancelled = true)
+    public void transformation(org.bukkit.event.entity.EntityTransformEvent e) {
+        if (plugin.mobs() != null && plugin.mobs().suivi(e.getEntity()) != null) e.setCancelled(true);
     }
 
     @EventHandler

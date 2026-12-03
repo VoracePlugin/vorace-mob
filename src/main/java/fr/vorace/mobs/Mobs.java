@@ -553,6 +553,10 @@ public final class Mobs {
                 }
             }
             if (e instanceof Ageable ag) ag.setAdult();
+            // 1.16.0 : un mob de combat nage au lieu de rester coincé au fond de l'eau
+            if (d.combattant() && e instanceof org.bukkit.entity.Mob mb) {
+                try { mb.getPathfinder().setCanFloat(true); } catch (Throwable ignore) { }
+            }
             if (d.silencieux()) e.setSilent(true);
             if (modeles != null && modele != null && e instanceof LivingEntity le) {
                 Modeles.Instance i = modeles.attacher(le, modele);

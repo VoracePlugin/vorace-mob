@@ -100,6 +100,9 @@ final class IACombat {
         long purifieJusqua;
         /** Animation de l'attaque en cours (une branche par tir : {@link Bestiaire#animationAttaque}). */
         String animAttaque;
+        /** Attaque en cours (1.16.0) : blocs déjà avalés par l'élan ou la charge ; animation de charge lancée. */
+        double elanFait;
+        boolean rueeJouee;
 
         /** Joueurs comptés pour la Vie et les dégâts (1 au moins). */
         int joueurs() { return Math.max(1, Math.max(joueursImposes, verrouilles.size())); }
@@ -154,6 +157,10 @@ final class IACombat {
     /** joueur → {tic à partir duquel un mob du groupe peut l'attaquer, tic à partir duquel une attaque lourde peut partir}. */
     private final Map<UUID, long[]> rythme = new HashMap<>();
     private final Set<String> boucles = new HashSet<>();
+    /** joueur → tic de sa dernière repousse par un mob : pas de repousse en boucle (1.16.0). */
+    private final Map<UUID, Long> repousses = new HashMap<>();
+    /** Tics sans nouvelle repousse après une repousse (un joueur n'est pas renvoyé d'un mob à l'autre). */
+    static final int REPIT_REPOUSSE = 60;
 
     IACombat(VoraceMob plugin, Mobs mobs) {
         this.plugin = plugin;
@@ -392,18 +399,35 @@ final class IACombat {
         }
         UUID meilleur = null;
         double best = -1;
+        Map<UUID, Double> attraits = new HashMap<>();
         for (Map.Entry<UUID, Double> x : e.menace.entrySet()) {
-            double v = x.getValue() * (x.getKey().equals(proche) ? 1.1 : 1);
+            double at = attrait(s, mob, Bukkit.getPlayer(x.getKey()));
+            attraits.put(x.getKey(), at);
+            double v = x.getValue() * (x.getKey().equals(proche) ? 1.1 : 1) * at;
             if (v > best) { best = v; meilleur = x.getKey(); }
         }
         Player actuelle = e.cible == null ? null : Bukkit.getPlayer(e.cible);
         if (actuelle != null && e.menace.containsKey(e.cible) && !e.cible.equals(meilleur)) {
-            double va = e.menace.get(e.cible) * (e.cible.equals(proche) ? 1.1 : 1);
+            double va = e.menace.get(e.cible) * (e.cible.equals(proche) ? 1.1 : 1) * attraits.getOrDefault(e.cible, 1.0);
             double seuil = actuelle.getLocation().distanceSquared(l) <= 25 ? 1.1 : 1.3;
             if (best < va * seuil) meilleur = e.cible;
         }
         e.cible = meilleur;
         return mobs.bestiaire().preferer(s, Bukkit.getPlayer(meilleur));
+    }
+
+    /**
+     * Attrait d'un joueur pour ce mob, en plus de la menace (1.16.0, boss et mini-boss exceptés : seule la menace
+     * compte) : un mob de mêlée préfère qui est à portée de ses coups plutôt qu'un joueur loin derrière les autres ; un
+     * mob à distance préfère qui se tient en retrait sans monstre au contact (soigneur, mage, archer).
+     */
+    private double attrait(Mobs.Suivi s, Mob mob, Player p) {
+        Combat cb = s.d.combat();
+        if (p == null || cb.rang() == Combat.Rang.BOSS || cb.rang() == Combat.Rang.MINI_BOSS) return 1;
+        double d = p.getLocation().distance(mob.getLocation());
+        if (!cb.ia().distance()) return d <= 4 ? 1.25 : d > 14 ? 0.8 : 1;
+        for (Entity o : p.getNearbyEntities(3.5, 2, 3.5)) if (o != mob && o instanceof Mob && mobs.suivi(o) != null) return 1;
+        return 1.3;
     }
 
     // ================================================================== garde et point faible (bestiaire)
@@ -454,6 +478,7 @@ final class IACombat {
         if (!agir) {
             s.ia.inactif = Math.max(s.ia.inactif, fin);
             Competence c = s.ia.enCours;
+            // une attaque non interruptible (par défaut depuis 1.16.0) va au bout : le contrôle prend effet après
             if (c != null && c.interruptible() && tic() - s.ia.t0 < c.signal()) {
                 // interrompue pendant le signal : elle ne part pas, sa recharge repart à moitié
                 s.ia.prete.put(c.id(), tic() + c.recharge() / 2);
@@ -648,6 +673,9 @@ final class IACombat {
             jouerBoucle(s, m, e.sens > 0 ? "gauche" : "droite");
             return;
         }
+        // à plusieurs sur le même joueur (1.16.0) : les mobs de mêlée se répartissent autour de lui, un de face, les
+        // autres sur les côtés et dans son dos (il ne peut plus tous les garder devant lui)
+        if (!ia.distance() && encercler(s, mob, m, cible, d, max)) return;
         // à bonne distance : il tourne autour de sa cible en pas chassés, avec des pauses
         if (t >= e.finMouvement) {
             boolean tourne = !e.mode.equals("tourne") && hasard.nextDouble() < (ia.distance() ? 0.7 : ia.feinte());
@@ -671,6 +699,50 @@ final class IACombat {
         else arreter(mob);
         e.mode = "garde";
         jouerBoucle(s, m, "garde");
+    }
+
+    /**
+     * Place d'un mob de mêlée quand plusieurs se battent contre le même joueur : la place k sur n est à k × 360/n degrés
+     * du regard du joueur (la place 0 face à lui). Il y va en tournant autour du joueur ; vrai s'il a bougé.
+     */
+    private boolean encercler(Mobs.Suivi s, Mob mob, Modeles.Instance m, Player cible, double d, double max) {
+        Combat cb = s.d.combat();
+        if (cb.rang() != Combat.Rang.NORMAL && cb.rang() != Combat.Rang.ELITE) return false;
+        LinkedHashSet<UUID> l = parJoueur.get(cible.getUniqueId());
+        if (l == null || l.size() < 2) return false;
+        int k = 0, n = 0, moi = -1;
+        for (UUID u : l) {
+            Entity o = Bukkit.getEntity(u);
+            Mobs.Suivi so = o == null ? null : mobs.suivi(o);
+            if (so == null || so.d.combat() == null || so.d.combat().ia().distance()) continue;
+            if (u.equals(mob.getUniqueId())) moi = k;
+            k++;
+        }
+        n = k;
+        if (moi < 0 || n < 2) return false;
+        Location c = cible.getLocation(), ici = mob.getLocation();
+        double regard = Math.toRadians(c.getYaw() + 90);   // direction où regarde le joueur (x = cos, z = sin)
+        double voulu = regard + moi * 2 * Math.PI / n;
+        double actuel = Math.atan2(ici.getZ() - c.getZ(), ici.getX() - c.getX());
+        double ecart = Math.atan2(Math.sin(voulu - actuel), Math.cos(voulu - actuel));
+        double rayon = Math.max(1.4, max - 0.2);
+        if (Math.abs(ecart) < 0.35 && Math.abs(d - rayon) < 0.8) {   // à sa place : il garde et frappe
+            arreter(mob);
+            regarder(mob, c);
+            s.ia.mode = "garde";
+            jouerBoucle(s, m, "garde");
+            return true;
+        }
+        Vector radial = new Vector(Math.cos(actuel), 0, Math.sin(actuel));
+        Vector tangente = new Vector(-Math.sin(actuel), 0, Math.cos(actuel)).multiply(Math.signum(ecart));
+        Vector dir = tangente.multiply(Math.abs(ecart) > 0.35 ? 1 : 0).add(radial.multiply(Math.max(-0.8, Math.min(0.8, (rayon - d) * 0.5))))
+            .add(separation(s, mob));
+        if (dir.lengthSquared() < 1e-3) return false;
+        regarder(mob, c);
+        if (!deplacer(mob, dir.normalize(), vitesse(s, mob) * 1.1)) return false;
+        s.ia.mode = "encercle";
+        jouerBoucle(s, m, ecart > 0 ? "gauche" : "droite");
+        return true;
     }
 
     /** Pousse un peu loin des alliés trop proches (ils ne s'empilent pas). */
@@ -698,13 +770,21 @@ final class IACombat {
         Block pieds = w.getBlockAt((int) Math.floor(nx), y, (int) Math.floor(nz));
         Block tete = pieds.getRelative(0, 1, 0);
         double vy = mob.getVelocity().getY();
+        // dans l'eau (1.16.0) : il nage, garde la tête hors de l'eau et peut sortir sur la berge
+        boolean eau = mob.isInWater() || l.getBlock().isLiquid();
         if (!pieds.isPassable() || !tete.isPassable()) {
             Block audessus = tete.getRelative(0, 1, 0);
-            if (pieds.isPassable() || !tete.isPassable() || !audessus.isPassable() || !mob.isOnGround()) return false;
-            vy = 0.42;   // marche d'un bloc
+            if (pieds.isPassable() || !tete.isPassable() || !audessus.isPassable() || (!mob.isOnGround() && !eau)) return false;
+            vy = eau ? 0.5 : 0.42;   // marche d'un bloc (ou sortie de l'eau)
         } else {
             Block dessous = pieds.getRelative(0, -1, 0);
-            if (dessous.isPassable() && dessous.getRelative(0, -1, 0).isPassable() && dessous.getRelative(0, -2, 0).isPassable()) return false;
+            boolean trou = !dessous.isLiquid() && !pieds.isLiquid() && dessous.isPassable()
+                && dessous.getRelative(0, -1, 0).isPassable() && dessous.getRelative(0, -2, 0).isPassable();
+            if (trou && !eau) return false;
+        }
+        if (eau) {
+            if (mob.getEyeLocation().getBlock().isLiquid()) vy = Math.max(vy, 0.1);
+            vitesse *= 0.85;
         }
         mob.setVelocity(new Vector(dir.getX() * vitesse, vy, dir.getZ() * vitesse));
         return true;
@@ -825,8 +905,9 @@ final class IACombat {
             if (recus < a.presse() || (sansLourde && a.lourde())) continue;
             boolean ok = switch (a.forme()) {
                 case CERCLE -> d <= a.porteeMax() + 0.3;
-                case CONE, LIGNE -> d <= a.rayon() && d >= a.porteeMin() && vue;
-                case CONTACT -> d <= a.porteeMax() + 0.3 && d >= a.porteeMin();
+                case CONE, LIGNE -> a.dyn().ruee() > 0 ? d >= a.porteeMin() && d <= a.porteeMax() + 0.3 && vue
+                    : d <= a.rayon() + a.allonge() && d >= a.porteeMin() && vue;
+                case CONTACT -> d <= a.porteeMax() + 0.3 + a.allonge() && d >= a.porteeMin();
                 default -> d >= a.porteeMin() && d <= a.porteeMax() + 0.3 && vue;
             };
             if (!ok) continue;
@@ -841,7 +922,7 @@ final class IACombat {
             return pretes.get(pretes.size() - 1);
         }
         Competence b = cb.coupDeBase();
-        if (b != null && t >= e.prete.getOrDefault(b.id(), 0L) && d <= b.porteeMax() + 0.3 && d >= b.porteeMin()) return b;
+        if (b != null && t >= e.prete.getOrDefault(b.id(), 0L) && d <= b.porteeMax() + 0.3 + b.allonge() && d >= b.porteeMin()) return b;
         return null;
     }
 
@@ -894,6 +975,8 @@ final class IACombat {
         if (e.direction.lengthSquared() < 1e-4) e.direction = l.getDirection().setY(0);
         e.direction.normalize();
         e.tirs = 0;
+        e.elanFait = 0;
+        e.rueeJouee = false;
         e.bondFait = false;
         e.pluieFaite = false;
         e.zones.clear();
@@ -963,6 +1046,42 @@ final class IACombat {
         };
     }
 
+    /**
+     * Pendant le signal d'une attaque (1.16.0) : un cône ou une ligne suit encore la cible au début (on ne le contourne
+     * plus en un pas de côté), une charge ({@code ruee}) fonce sur elle, et l'élan avale la fin de la distance pour que
+     * le coup tombe sur un joueur qui recule d'un pas. Ses autres déplacements restent coupés pendant l'attaque.
+     */
+    private void dynamique(Mobs.Suivi s, Mob mob, Modeles.Instance m, Competence c, Player vise, long dt) {
+        Etat e = s.ia;
+        Competence.Dynamique dy = c.dyn();
+        Location l = mob.getLocation(), v = vise.getLocation();
+        Vector vers = v.toVector().subtract(l.toVector()).setY(0);
+        double d = vers.length();
+        if (d < 1e-3) return;
+        vers.multiply(1 / d);
+        double part = (double) dt / Math.max(1, c.signal());
+        boolean suit = c.forme() == Competence.Forme.CONE || (c.forme() == Competence.Forme.LIGNE && c.effets().marque() == null);
+        if (suit && part < dy.suivi()) { regarder(mob, v); e.direction = vers.clone(); }
+        double portee = c.forme() == Competence.Forme.CONTACT ? c.atteinte() : Math.max(1, c.rayon());
+        if (dy.ruee() > 0 && part >= 0.3) {
+            // la charge : il fonce en ligne droite sur sa cible et s'arrête juste devant elle
+            if (d > portee * 0.6) {
+                regarder(mob, v);
+                e.direction = vers.clone();
+                if (deplacer(mob, vers, dy.ruee())) e.elanFait += dy.ruee();
+                if (!e.rueeJouee && e.animA > 0) { e.rueeJouee = true; jouerBoucle(s, m, anim(s, m, "ruee") != null ? "ruee" : anim(s, m, "course") != null ? "course" : "marche-combat"); }
+            }
+            return;
+        }
+        if (dy.elan() > 0 && part >= 0.55 && e.elanFait < dy.elan() && d > portee * 0.75) {
+            // l'élan : sur la fin du signal, il avance pour que le coup arrive (quelques dixièmes de bloc par tic)
+            double pas = Math.min(0.32, Math.max(0.12, dy.elan() / Math.max(1, c.signal() * 0.45)));
+            pas = Math.min(pas, dy.elan() - e.elanFait);
+            if (deplacer(mob, vers, pas)) e.elanFait += pas;
+            if (suit && part < dy.suivi()) e.direction = vers.clone();
+        }
+    }
+
     private void suivreAttaque(Mobs.Suivi s, Mob mob, Modeles.Instance m, Player cible) {
         Etat e = s.ia;
         Competence c = e.enCours;
@@ -981,6 +1100,7 @@ final class IACombat {
             Vector dir = vise.getLocation().toVector().subtract(mob.getLocation().toVector()).setY(0);
             if (dir.lengthSquared() > 1e-4) e.direction = dir.normalize();
         }
+        if (dt < c.signal() && vise != null && !bond) dynamique(s, mob, m, c, vise, dt);
         if (dt < c.signal()) {
             if (e.marques.isEmpty() && dt % 2 == 0) marquer(s, mob, c, (double) dt / Math.max(1, c.signal()));
             if (c.forme() == Competence.Forme.PROJECTILE && c.effets().projectile() == null && dt % 3 == 0) {
@@ -1217,7 +1337,7 @@ final class IACombat {
                 Vector vers = vise.getLocation().toVector().subtract(l.toVector()).setY(0);
                 double d = vers.length();
                 boolean devant = d < 0.8 || vers.normalize().dot(s.ia.direction) > 0.45;
-                if (d <= c.porteeMax() + 0.7 && devant && Math.abs(vise.getLocation().getY() - l.getY()) < 2.5) toucher(s, mob, c, vise, 1);
+                if (d <= c.atteinte() + 0.7 && devant && Math.abs(vise.getLocation().getY() - l.getY()) < 2.5) toucher(s, mob, c, vise, 1);
                 w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f, 0.8f);
             }
             case PROJECTILE -> {
@@ -1317,8 +1437,11 @@ final class IACombat {
             s.sansAnimAuto = false;
         }
         mobs.bestiaire().touche(s, c, p);
-        if (c.repousse() > 0 && part >= 1) sansRecul.remove(p.getUniqueId());
-        if (c.repousse() > 0 && part >= 1 && p.isValid() && !p.isDead()) {
+        // pas de repousse en boucle : après une repousse, 3 s sans autre (le coup touche quand même)
+        Long derniere = repousses.get(p.getUniqueId());
+        boolean repousse = c.repousse() > 0 && part >= 1 && (derniere == null || tic() - derniere >= REPIT_REPOUSSE);
+        if (repousse) { sansRecul.remove(p.getUniqueId()); repousses.put(p.getUniqueId(), tic()); }
+        if (repousse && p.isValid() && !p.isDead()) {
             Vector v = p.getLocation().toVector().subtract(mob.getLocation().toVector()).setY(0);
             if (v.lengthSquared() < 1e-4) v = new Vector(1, 0, 0);
             p.setVelocity(v.normalize().multiply(c.repousse() * 0.6).setY(0.36));

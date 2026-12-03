@@ -53,7 +53,10 @@ import java.util.Locale;
  *   annonce: "..."           # texte affiché aux joueurs (attaques de boss)
  *   fixation: hasard         # boss : la cible de l'attaque est choisie par le script (hasard, loin, proche), marquée
  *   vie-max: 0.6             # seulement sous 60 % de Vie
- *   interruptible: true      # un contrôle pendant le signal l'annule
+ *   interruptible: true      # un contrôle pendant le signal l'annule (par défaut non depuis 1.16.0 : il finit son geste)
+ *   elan: 1.2                # blocs avalés vers la cible à la fin du signal (par défaut 1,2 au corps à corps, 0 sinon)
+ *   ruee: 0.8                # charge pendant le signal, en blocs par tic (portee: [4, 9] : d'où il charge)
+ *   suivi: 0.6               # cône, ligne : part du signal pendant laquelle il tourne encore vers sa cible
  *   animation-frappe: 7      # tic de l'animation où le geste frappe : elle est retardée pour qu'il tombe à la fin du signal
  *   second-coup: { tic: 28, forme: cone, angle: 120, rayon: 2.2, multiplicateur: 0.5 }   # un 2e coup au tic 28 de l'attaque
  *   munitions: 3             # elle use une munition du mob ({@code combat.munitions}) ; à zéro, elle ne part plus
@@ -75,7 +78,31 @@ public record Competence(String id, String nom, String animation, Forme forme, d
                          double dispersion, double repousse, double bond, int flaque, double flaqueMult, Effets effets,
                          int presse, boolean lourde, int animationFrappe, SecondCoup secondCoup, boolean munitions,
                          boolean rechargeMunitions, Invocation invocation, int phaseMax, SoinAllie soinAllie, int interrompuPar,
-                         Speciaux.Attaque sp) {
+                         Speciaux.Attaque sp, Dynamique dyn) {
+
+    /**
+     * Ce qui rend une attaque dynamique (1.16.0) : {@code elan} blocs avalés vers la cible à la fin du signal (un joueur
+     * qui recule d'un pas ne suffit plus à l'éviter), {@code ruee} vitesse d'une charge pendant le signal (blocs par
+     * tic, 0 : pas de charge ; la portée de l'attaque dit d'où il charge), {@code suivi} part du signal pendant laquelle
+     * un cône ou une ligne suit encore la cible du regard avant d'être figé.
+     */
+    public record Dynamique(double elan, double ruee, double suivi) {
+        static Dynamique lire(ConfigurationSection s, Forme f) {
+            boolean melee = f == Forme.CONTACT || f == Forme.CONE || f == Forme.LIGNE;
+            return new Dynamique(Math.max(0, s.getDouble("elan", melee ? 1.2 : 0)), Math.max(0, Math.min(1.5, s.getDouble("ruee", 0))),
+                Math.max(0, Math.min(1, s.getDouble("suivi", 0.6))));
+        }
+    }
+
+    /** Distance à laquelle un coup au contact touche : sa portée, ou 2,5 blocs pour une charge (elle part de loin). */
+    public double atteinte() {
+        return dyn.ruee() > 0 ? 2.5 : porteeMax;
+    }
+
+    /** Distance à laquelle il peut lancer l'attaque, élan compris (il avance en frappant). */
+    public double allonge() {
+        return dyn.elan() * 0.6;
+    }
 
     /** Mobs qui naissent autour de lui au coup ({@code max} en même temps, {@code total} sur le combat ; 0 : sans limite). */
     public record Invocation(String mob, int nombre, int max, int total) {
@@ -232,7 +259,7 @@ public record Competence(String id, String nom, String animation, Forme forme, d
             Math.max(1, s.getInt("recharge", coupDeBase ? 24 : 60)), s.getString("alteration"), s.getDouble("duree", 0),
             s.isList("depart") ? List.copyOf(s.getStringList("depart")) : s.getString("depart") == null ? List.of() : List.of(s.getString("depart")),
             couleur(s.getString("couleur"), couleurDuType(type)), Math.max(0, s.getDouble("poids", 1)),
-            s.getString("annonce"), s.getString("fixation"), s.getDouble("vie-max", 1.0), s.getBoolean("interruptible", true),
+            s.getString("annonce"), s.getString("fixation"), s.getDouble("vie-max", 1.0), s.getBoolean("interruptible", false),
             Math.max(0, s.getInt("phase", 0)), Math.max(0.2, s.getDouble("vitesse", 1.0)),
             Math.max(0, Math.min(2, s.getDouble("anticipation", f == Forme.PROJECTILE ? 0.7 : 0.8))), Math.max(1, s.getInt("salve", 1)),
             Math.max(1, s.getInt("intervalle", 4)), Math.max(1, s.getInt("zones", 1)), Math.max(0, s.getDouble("dispersion", rayon * 1.4)),
@@ -244,6 +271,6 @@ public record Competence(String id, String nom, String animation, Forme forme, d
             s.isBoolean("apres-munitions") ? s.getBoolean("apres-munitions") : s.getInt("apres-munitions", 0) > 0,
             Invocation.lire(s.getConfigurationSection("invocation")), s.contains("phase-max") ? Math.max(0, s.getInt("phase-max")) : -1,
             SoinAllie.lire(s.getConfigurationSection("soin-allie")), Math.max(0, s.getInt("interrompu-par", 0)),
-            Speciaux.Attaque.lire(s));
+            Speciaux.Attaque.lire(s), Dynamique.lire(s, f));
     }
 }

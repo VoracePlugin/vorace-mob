@@ -1,6 +1,27 @@
 # Journal des changements
 
 
+## 1.16.0 (combat plus menaçant, retour du test du 3 déc.)
+
+- **Attaques non interruptibles par défaut** (`interruptible: false`) : un coup reçu ou un contrôle pendant le signal ne
+  l'annule plus, le contrôle prend effet après. `interruptible: true` rend l'ancien comportement (saisies de l'étage 1).
+- **Le sursaut ne coupe plus le geste** : pendant une attaque non interruptible, l'animation « touche » d'un coup reçu
+  n'est plus jouée par-dessus (avant, elle remplaçait l'animation de l'attaque : on croyait l'attaque annulée alors que
+  le coup tombait quand même). La teinte rouge reste.
+- **Élan** (`elan`, 1,2 bloc par défaut au corps à corps) : sur la fin du signal, le mob avance vers sa cible ; il peut
+  lancer l'attaque d'un peu plus loin. Reculer d'un pas ne suffit plus.
+- **Suivi** (`suivi`, 0,6) : un cône ou une ligne suit encore la cible du regard sur 60 % du signal, puis se fige.
+- **Charge** (`ruee`, blocs par tic) : avec `portee: [4, 10]`, le mob fonce sur sa cible pendant le signal et frappe à
+  l'arrivée (animation du rôle `ruee` si le modèle l'a, sinon `course` ou `marche-combat`, avant `animation-frappe`).
+- **Encerclement** : à plusieurs mobs de mêlée (rang normal ou élite) sur le même joueur, chacun prend une place autour
+  de lui (une de face, les autres sur les côtés et dans le dos, selon où il regarde).
+- **Choix de la cible** : en plus de la menace, un mob de mêlée préfère un joueur à portée (× 1,25 à 4 blocs, × 0,8 au-delà
+  de 14) ; un mob à distance préfère un joueur sans monstre au contact (× 1,3 : soigneur, mage, archer). Boss et
+  mini-boss : la menace seule.
+- **Pas de repousse en boucle** : après une repousse, un joueur n'est plus repoussé pendant 3 s (le coup touche quand même).
+- **Eau** : les mobs de combat nagent (pathfinder `canFloat`, tête hors de l'eau, sortie sur la berge), entrent dans une
+  eau profonde au lieu de s'arrêter au bord, et ne se changent plus en zombie ou en noyé.
+
 ## 1.15.1
 
 - **Monstres de quête réservés** : un mob caché à un joueur (monstre de la quête d'un autre) ne le vise plus et ne le

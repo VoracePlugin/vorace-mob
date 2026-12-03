@@ -195,3 +195,10 @@ gradle build tests -PvoraceCore=../vorace-core/build/libs/Vorace-1.3.0.jar   # o
 ## Licence
 
 MIT.
+
+### Combat dynamique (1.16.0)
+
+Clés d'une attaque : `interruptible` (défaut **false** : elle va au bout), `elan` (blocs avalés à la fin du signal,
+défaut 1,2 au corps à corps), `ruee` (charge pendant le signal, blocs par tic, avec `portee: [min, max]`), `suivi`
+(part du signal pendant laquelle un cône ou une ligne suit la cible, défaut 0,6). Rôle d'animation `ruee` (sinon
+`course`, sinon `marche-combat`) pendant une charge.
