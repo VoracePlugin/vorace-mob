@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 1.17.0 (mobs rendus par le mod client de Vorace 1.29.0)
+
+- Le mob dit au mod quand il a une cible (`VoraceAPI.aggroModele`) : ses yeux luisent doucement chez les joueurs qui ont le
+  mod 0.11.0.
+- Les zones des attaques (zone, cercle, cône, ligne, point d'impact d'un projectile sans modèle de marque) sont annoncées
+  au mod (`VoraceAPI.signalMob`), qui les dessine au sol, nettes, en pixels ; un cône ou une ligne qui suit encore sa
+  cible est mis à jour ; la zone éclate quand le coup tombe, s'efface si l'attaque est annulée. Les particules ne restent
+  que si un joueur proche n'a pas le mod. Appels par réflexion : avec un Vorace plus ancien, rien ne change.
+
 
 ## 1.16.1 (notes et cordes : effets des attaques sans modèle)
 

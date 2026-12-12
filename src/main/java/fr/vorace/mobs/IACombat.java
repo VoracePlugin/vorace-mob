@@ -104,6 +104,11 @@ final class IACombat {
         double elanFait;
         boolean rueeJouee;
 
+        /** (1.17.0) Zones de l'attaque en cours dessinées par le mod client (numéros), déjà annoncées ; particules encore
+         *  utiles (un joueur proche n'a pas le mod) ; cible dite au mod (ses yeux luisent). */
+        final List<Integer> signauxMod = new ArrayList<>();
+        boolean signalModFait, particules = true, aggroMod;
+
         /** Joueurs comptés pour la Vie et les dégâts (1 au moins). */
         int joueurs() { return Math.max(1, Math.max(joueursImposes, verrouilles.size())); }
     }
@@ -117,6 +122,9 @@ final class IACombat {
         final int duree;
         int t, rang;
         Modeles.Instance fx, marque;
+        /** (1.17.0) Cercle du point d'impact dessiné par le mod (numéro), et s'il remplace tout à fait les particules. */
+        int signalMod;
+        boolean particules = true;
 
         Projectile(Mobs.Suivi s, Competence c, Vector depart, Vector arrivee, double hauteur, int duree) {
             this.s = s; this.c = c; this.depart = depart; this.arrivee = arrivee; this.hauteur = hauteur; this.duree = duree;
@@ -517,6 +525,14 @@ final class IACombat {
 
     void tic(Mobs.Suivi s) {
         Etat e = s.ia;
+        if (e != null && s.e != null) {
+            // (1.17.0) le mob a-t-il une cible ? Chez les joueurs qui ont le mod, ses yeux luisent doucement tant qu'il l'a
+            boolean a = e.engage && !e.rentre && e.cible != null && s.vie > 0 && s.e.isValid() && !s.e.isDead();
+            if (a != e.aggroMod) {
+                e.aggroMod = a;
+                ModMobs.aggro(s.e, a);
+            }
+        }
         if (e == null || (!e.engage && !e.rentre) || !(s.e instanceof Mob mob) || !mob.isValid() || mob.isDead() || s.vie <= 0) return;
         long t = tic();
         Modeles.Instance m = modele(s);
@@ -981,6 +997,7 @@ final class IACombat {
         e.pluieFaite = false;
         e.zones.clear();
         retirerMarques(e);
+        e.signalModFait = false;
         switch (c.forme()) {
             case ZONE -> {
                 // le premier cercle sur la cible, le deuxième sur sa route, les autres autour
@@ -1102,7 +1119,17 @@ final class IACombat {
         }
         if (dt < c.signal() && vise != null && !bond) dynamique(s, mob, m, c, vise, dt);
         if (dt < c.signal()) {
-            if (e.marques.isEmpty() && dt % 2 == 0) marquer(s, mob, c, (double) dt / Math.max(1, c.signal()));
+            if (e.marques.isEmpty()) {
+                // (1.17.0) les zones dessinées par le mod (nettes, au sol) ; les particules seulement pour qui ne l'a pas
+                if (!e.signalModFait) {
+                    e.signalModFait = true;
+                    signalerMod(s, c, (int) dt);
+                } else if (!e.signauxMod.isEmpty() && dt % 2 == 0 && (c.forme() == Competence.Forme.CONE || c.forme() == Competence.Forme.LIGNE)
+                    && (double) dt / Math.max(1, c.signal()) < c.dyn().suivi() + 0.1) {
+                    signalerMod(s, c, (int) dt);   // un cône ou une ligne qui suit encore sa cible
+                }
+                if (e.particules && dt % 2 == 0) marquer(s, mob, c, (double) dt / Math.max(1, c.signal()));
+            }
             if (c.forme() == Competence.Forme.PROJECTILE && c.effets().projectile() == null && dt % 3 == 0) {
                 Location main = depart(s, mob, c, 0);
                 if (c.effets().notes()) main.getWorld().spawnParticle(Particle.NOTE, main.clone().add(0, 0.2, 0), 0, hasard.nextInt(25) / 24.0, 0, 0, 1);
@@ -1123,6 +1150,8 @@ final class IACombat {
             }
             return;
         }
+        // (1.17.0) le coup tombe : les zones dessinées par le mod éclatent
+        finirSignauxMod(e, true);
         // les tirs d'une salve partent un par un
         int dus = (int) Math.min(c.salve(), (dt - c.signal()) / c.intervalle() + 1);
         while (e.tirs < dus) {
@@ -1426,6 +1455,12 @@ final class IACombat {
         Vector dir = b.toVector().subtract(a.toVector()).setY(0);
         p.fx = fx(c.effets().projectile(), a, dir.lengthSquared() > 1e-4 ? yaw(dir) : 0, "vol", Math.max(0.8, c.rayon() / 1.5));
         p.marque = marqueFx(c, b, c.rayon(), duree, 0);
+        if (p.marque == null) {
+            // (1.17.0) le cercle du point d'impact, dessiné par le mod ; les particules seulement pour qui ne l'a pas
+            int id = ModMobs.signal(0, b, "cercle", null, c.rayon(), 0, c.couleur(), duree, 0);
+            p.signalMod = Math.abs(id);
+            p.particules = id <= 0;
+        }
         p.rang = k;
         projectiles.add(p);
         if (c.effets().son() != null) a.getWorld().playSound(a, c.effets().son(), org.bukkit.SoundCategory.HOSTILE, 0.9f, NOTES_FAUSSES[Math.floorMod(k, NOTES_FAUSSES.length)]);
@@ -1512,6 +1547,49 @@ final class IACombat {
     private void retirerMarques(Etat e) {
         for (Modeles.Instance i : e.marques) retirerFx(i);
         e.marques.clear();
+        finirSignauxMod(e, false);
+    }
+
+    /**
+     * (1.17.0) Annonce (ou met à jour) au mod client les zones de l'attaque en cours : un cercle par zone, le cercle autour du
+     * mob, le cône ou la ligne depuis lui. Les particules ne restent que si un joueur proche ne les voit pas dessinées.
+     */
+    private void signalerMod(Mobs.Suivi s, Competence c, int dt) {
+        Etat e = s.ia;
+        List<Location> centres = new ArrayList<>();
+        String forme;
+        switch (c.forme()) {
+            case ZONE -> { forme = "cercle"; centres.addAll(e.zones.isEmpty() && e.visee != null ? List.of(e.visee) : e.zones); }
+            case CERCLE -> { forme = "cercle"; if (e.visee != null) centres.add(e.visee); }
+            case CONE -> { forme = "cone"; if (e.visee != null) centres.add(e.visee); }
+            case LIGNE -> { forme = "ligne"; if (e.visee != null) centres.add(e.visee); }
+            default -> { return; }
+        }
+        if (centres.isEmpty()) return;
+        boolean maj = !e.signauxMod.isEmpty();
+        boolean tous = true;
+        List<Integer> ids = new ArrayList<>();
+        for (int k = 0; k < centres.size(); k++) {
+            int avant = maj && k < e.signauxMod.size() ? e.signauxMod.get(k) : 0;
+            int id = ModMobs.signal(avant, centres.get(k), forme, e.direction, c.rayon(), c.largeur(), c.couleur(), c.signal(), dt);
+            if (id == 0) { tous = false; continue; }
+            if (id < 0) tous = false;
+            ids.add(Math.abs(id));
+        }
+        e.signauxMod.clear();
+        e.signauxMod.addAll(ids);
+        e.particules = !tous || ids.isEmpty();
+    }
+
+    /** (1.17.0) Fin des zones dessinées par le mod : le coup tombe ({@code frappe}), ou l'attaque est annulée. */
+    private static void finirSignauxMod(Etat e, boolean frappe) {
+        if (e == null || e.signauxMod.isEmpty()) {
+            if (e != null) e.particules = true;
+            return;
+        }
+        for (int id : e.signauxMod) ModMobs.fin(id, frappe);
+        e.signauxMod.clear();
+        e.particules = true;
     }
 
     /** Durée (tics) de l'animation « t<tics> » d'une marque : la plus longue qui ne dépasse pas le signal. */
@@ -1581,6 +1659,7 @@ final class IACombat {
             if (!pr.s.e.isValid() || !(pr.s.e instanceof Mob mob)) {
                 retirerFx(pr.fx);
                 retirerFx(pr.marque);
+                ModMobs.fin(pr.signalMod, false);
                 it.remove();
                 continue;
             }
@@ -1606,7 +1685,7 @@ final class IACombat {
                 w.spawnParticle(Particle.FLAME, ici, 3, 0.06, 0.06, 0.06, 0.005);
                 w.spawnParticle(Particle.DUST, ici, 2, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(Color.fromRGB(pr.c.couleur()), 1.3f));
             }
-            if (pr.marque == null && pr.t % 2 == 0) cercle(w, pr.arrivee.toLocation(w), pr.c.rayon(), pr.c.couleur(), f);
+            if (pr.marque == null && pr.particules && pr.t % 2 == 0) cercle(w, pr.arrivee.toLocation(w), pr.c.rayon(), pr.c.couleur(), f);
             boolean mur = f > 0.25 && f < 1 && !w.getBlockAt(ici).isPassable();
             // touche de plein fouet un joueur sur sa route
             boolean direct = false;
@@ -1650,6 +1729,7 @@ final class IACombat {
         World w = ou.getWorld();
         retirerFx(pr.fx);
         retirerFx(pr.marque);
+        ModMobs.fin(pr.signalMod, true);
         Location bas = sol(ou);
         if (fx(c.effets().impact(), bas, hasard.nextFloat() * 360, "impact", c.rayon()) == null) {
             if (c.effets().notes()) {
@@ -1679,7 +1759,7 @@ final class IACombat {
     }
 
     void vider() {
-        for (Projectile pr : projectiles) { retirerFx(pr.fx); retirerFx(pr.marque); }
+        for (Projectile pr : projectiles) { retirerFx(pr.fx); retirerFx(pr.marque); ModMobs.fin(pr.signalMod, false); }
         projectiles.clear();
         flaques.clear();
         for (Mobs.Suivi s : mobs.suivis()) if (s.ia != null) { cacherBarre(s); retirerMarques(s.ia); }
@@ -1918,7 +1998,7 @@ final class IACombat {
         cacherBarre(s);
         desinscrire(s);
         retirerMarques(s.ia);
-        for (Projectile pr : projectiles) if (pr.s == s) { retirerFx(pr.fx); retirerFx(pr.marque); }
+        for (Projectile pr : projectiles) if (pr.s == s) { retirerFx(pr.fx); retirerFx(pr.marque); ModMobs.fin(pr.signalMod, false); }
         projectiles.removeIf(p -> p.s == s);
         flaques.removeIf(f -> f.s == s);
     }
