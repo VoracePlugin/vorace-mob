@@ -42,6 +42,9 @@ public record Combat(int niveauMin, int niveauMax, double vie, Rang rang, String
                      boolean nomVisible, double vieGroupe, Map<Integer, Double> degatsGroupe, Mecaniques meca,
                      List<LotSpecial> butinSpecial) {
 
+    /** (1.17.2) Agrandissement des grandes zones des boss et mini-boss. */
+    static final double GRANDS_BALAYAGES = 1.25;
+
     /** Distance (blocs) à laquelle un joueur est verrouillé dans le combat d'un mob qui suit la taille du groupe. */
     public static final double RAYON_GROUPE = 30;
 
@@ -271,6 +274,9 @@ public record Combat(int niveauMin, int niveauMax, double vie, Rang rang, String
         if (cs != null) {
             for (String k : cs.getKeys(false)) {
                 Competence c = Competence.lire(id, k, cs.getConfigurationSection(k), d, false, problemes);
+                // (1.17.2) retour d'Antoine (14 déc.) : les balayages des boss et mini-boss trop faciles à esquiver → zone × 1,25
+                if (c != null && (rang == Rang.BOSS || rang == Rang.MINI_BOSS) && c.forme() != Competence.Forme.CONTACT
+                    && c.forme() != Competence.Forme.PROJECTILE && IACombat.grandeZone(c.forme(), c.rayon(), c.largeur())) c = c.agrandie(GRANDS_BALAYAGES);
                 if (c != null) comps.add(c);
             }
         }

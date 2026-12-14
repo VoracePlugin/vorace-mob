@@ -79,6 +79,14 @@ public record Competence(String id, String nom, String animation, Forme forme, d
                          int presse, boolean lourde, int animationFrappe, SecondCoup secondCoup, boolean munitions,
                          boolean rechargeMunitions, Invocation invocation, int phaseMax, SoinAllie soinAllie, int interrompuPar,
                          Speciaux.Attaque sp, Dynamique dyn) {
+    /**
+     * (1.17.2) La même attaque, sa zone agrandie de {@code k} (rayon ; largeur d'une ligne) : les boss et mini-boss frappent plus
+     * large que la zone d'un mob ordinaire, leurs balayages sont plus durs à esquiver.
+     */
+    Competence agrandie(double k) {
+        return new Competence(id, nom, animation, forme, porteeMin, porteeMax, rayon * k, forme == Forme.LIGNE ? largeur * k : largeur, type, magique, multiplicateur, signal, actif, recuperation, recharge, alteration, duree, departs, couleur, poids, annonce, fixation, vieMax, interruptible, phase, vitesse, anticipation, salve, intervalle, zones, dispersion, repousse, bond, flaque, flaqueMult, effets, presse, lourde, animationFrappe, secondCoup, munitions, rechargeMunitions, invocation, phaseMax, soinAllie, interrompuPar, sp, dyn);
+    }
+
 
     /**
      * Ce qui rend une attaque dynamique (1.16.0) : {@code elan} blocs avalés vers la cible à la fin du signal (un joueur
