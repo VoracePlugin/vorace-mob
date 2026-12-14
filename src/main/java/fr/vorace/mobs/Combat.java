@@ -275,7 +275,7 @@ public record Combat(int niveauMin, int niveauMax, double vie, Rang rang, String
             for (String k : cs.getKeys(false)) {
                 Competence c = Competence.lire(id, k, cs.getConfigurationSection(k), d, false, problemes);
                 // (1.17.2) retour d'Antoine (14 déc.) : les balayages des boss et mini-boss trop faciles à esquiver → zone × 1,25
-                if (c != null && (rang == Rang.BOSS || rang == Rang.MINI_BOSS) && c.forme() != Competence.Forme.CONTACT
+                if (c != null && (rang == Rang.BOSS || rang == Rang.MINI_BOSS || rang == Rang.ELITE_PP) && c.forme() != Competence.Forme.CONTACT
                     && c.forme() != Competence.Forme.PROJECTILE && IACombat.grandeZone(c.forme(), c.rayon(), c.largeur())) c = c.agrandie(GRANDS_BALAYAGES);
                 if (c != null) comps.add(c);
             }

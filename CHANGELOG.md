@@ -2,7 +2,7 @@
 
 ## 1.17.2 (14 déc., 2e retour d'Antoine sur les mobs)
 
-- Balayages des boss et mini-boss plus durs à esquiver : leurs grandes zones (cercle, cône, ligne, zone d'au moins 9 blocs²)
+- Balayages des boss, mini-boss et élites++ (la Faucheuse errante) plus durs à esquiver : leurs grandes zones (cercle, cône, ligne, zone d'au moins 9 blocs²)
   sont agrandies de 25 % (`Combat.GRANDS_BALAYAGES`, `Competence.agrandie`). Les coups ciblés et les tirs ne changent pas.
 
 ## 1.17.1 (14 déc., retours d'Antoine sur les mobs du mod)
