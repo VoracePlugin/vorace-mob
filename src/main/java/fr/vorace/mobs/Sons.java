@@ -213,6 +213,14 @@ public final class Sons implements Listener {
     }
 
     /** Comme {@link #moment}, joué à cet endroit (le son d'un comportement du bestiaire, à la place du son du jeu). */
+    /** (1.17.1) Le mob a-t-il un son pour ce moment d'attaque ({@code signal}, {@code coup}...) ? */
+    boolean aAttaque(Mobs.Suivi s, Competence c, String quand) {
+        if (s == null || c == null || c.id() == null) return false;
+        SonsMob m = de(s.d.id());
+        List<Son> l = m == null ? null : m.de("attaque." + c.id().toLowerCase(Locale.ROOT) + "." + quand);
+        return l != null && !l.isEmpty();
+    }
+
     boolean momentA(Mobs.Suivi s, String moment, Location ou) {
         if (s == null) return false;
         SonsMob m = de(s.d.id());

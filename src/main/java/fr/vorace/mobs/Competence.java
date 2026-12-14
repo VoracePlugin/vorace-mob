@@ -219,7 +219,7 @@ public record Competence(String id, String nom, String animation, Forme forme, d
         if (t.contains("holy") || t.contains("light")) return 0xFFE27A;
         if (t.contains("shock") || t.contains("foudre")) return 0xF5F06A;
         if (t.contains("poison") || t.contains("nature")) return 0x7BD34F;
-        return 0xE04040;
+        return 0xFF1E1E;   // (1.17.1) rouge plus vif
     }
 
     static int couleur(String s, int defaut) {

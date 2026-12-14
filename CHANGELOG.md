@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 1.17.1 (14 déc., retours d'Antoine sur les mobs du mod)
+
+- Zones au sol seulement pour les vraies attaques de zone, d'au moins 9 blocs² (`IACombat.grandeZone`) : plus de zone pour les
+  coups qui visent une personne (petit cône, estoc court, tir de flèche), ni de particules de marquage à leur place.
+- Rouge par défaut des zones plus vif (#FF1E1E au lieu de #E04040).
+- Une flèche (trajectoire droite) sonne comme l'arc du jeu (`entity.skeleton.shoot`) au lieu du souffle de blaze ; le 1er tir
+  d'une attaque qui a son propre son de coup n'ajoute plus rien par-dessus (`Sons.aAttaque`).
+
 ## 1.17.0 (mobs rendus par le mod client de Vorace 1.29.0)
 
 - Le mob dit au mod quand il a une cible (`VoraceAPI.aggroModele`) : ses yeux luisent doucement chez les joueurs qui ont le

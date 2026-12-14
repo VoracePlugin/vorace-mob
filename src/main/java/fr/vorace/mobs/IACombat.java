@@ -1455,7 +1455,10 @@ final class IACombat {
         Vector dir = b.toVector().subtract(a.toVector()).setY(0);
         p.fx = fx(c.effets().projectile(), a, dir.lengthSquared() > 1e-4 ? yaw(dir) : 0, "vol", Math.max(0.8, c.rayon() / 1.5));
         p.marque = marqueFx(c, b, c.rayon(), duree, 0);
-        if (p.marque == null) {
+        if (p.marque == null && !grandeZone(Competence.Forme.CERCLE, c.rayon(), 0)) {
+            // (1.17.1) un tir qui vise une personne (petit point d'impact) : plus de cercle au sol
+            p.particules = false;
+        } else if (p.marque == null) {
             // (1.17.0) le cercle du point d'impact, dessiné par le mod ; les particules seulement pour qui ne l'a pas
             int id = ModMobs.signal(0, b, "cercle", null, c.rayon(), 0, c.couleur(), duree, 0);
             p.signalMod = Math.abs(id);
@@ -1464,7 +1467,12 @@ final class IACombat {
         p.rang = k;
         projectiles.add(p);
         if (c.effets().son() != null) a.getWorld().playSound(a, c.effets().son(), org.bukkit.SoundCategory.HOSTILE, 0.9f, NOTES_FAUSSES[Math.floorMod(k, NOTES_FAUSSES.length)]);
-        else a.getWorld().playSound(a, Sound.ENTITY_BLAZE_SHOOT, 0.7f, 1.2f);
+        else if (k > 0 || !mobs.sons().aAttaque(s, c, "coup")) {
+            // (1.17.1) une flèche (trajectoire droite) sonne comme l'arc du jeu ; le reste garde son souffle de feu.
+            // Le 1er tir d'une attaque qui a son propre son de coup ne rajoute rien par-dessus.
+            if (c.sp().droite()) a.getWorld().playSound(a, Sound.ENTITY_SKELETON_SHOOT, org.bukkit.SoundCategory.HOSTILE, 1f, 1f / (0.8f + hasard.nextFloat() * 0.4f));
+            else a.getWorld().playSound(a, Sound.ENTITY_BLAZE_SHOOT, 0.7f, 1.2f);
+        }
     }
 
     /** Hauteurs des notes d'une salve (1.16.1) : un accord faux, un peu plus grave à chaque tir. */
@@ -1554,8 +1562,29 @@ final class IACombat {
      * (1.17.0) Annonce (ou met à jour) au mod client les zones de l'attaque en cours : un cercle par zone, le cercle autour du
      * mob, le cône ou la ligne depuis lui. Les particules ne restent que si un joueur proche ne les voit pas dessinées.
      */
+    /**
+     * (1.17.1) Retour d'Antoine (14 déc.) : on n'annonce au sol que les vraies attaques de zone, assez grandes pour qu'on ait à
+     * en sortir. Les coups qui visent une personne (petit cône devant lui, estoc court, tir) n'ont plus de zone. Seuil : 9 blocs²
+     * (cercle de rayon 1,7 ; cône de 3,4 blocs sur 90° ; ligne de 6 blocs sur 1,5).
+     */
+    static final double AIRE_MIN = 9;
+
+    static boolean grandeZone(Competence.Forme f, double rayon, double largeur) {
+        double aire = switch (f) {
+            case CONE -> Math.PI * rayon * rayon * Math.max(1, Math.min(360, largeur)) / 360;
+            case LIGNE -> rayon * Math.max(0.5, largeur);
+            case ZONE, CERCLE -> Math.PI * rayon * rayon;
+            default -> 0;
+        };
+        return aire >= AIRE_MIN;
+    }
+
     private void signalerMod(Mobs.Suivi s, Competence c, int dt) {
         Etat e = s.ia;
+        if (!grandeZone(c.forme(), c.rayon(), c.largeur())) {
+            e.particules = false;
+            return;
+        }
         List<Location> centres = new ArrayList<>();
         String forme;
         switch (c.forme()) {
